@@ -1,4 +1,4 @@
 # apip-plugins lock file. Format and build rules: see README.md.
 # One component per line, installed top to bottom (dependencies first).
 #
-# name  repo  tag  sha
+# name  repo  tag  sha  [options...]   (columns after sha are ignored by consumers)

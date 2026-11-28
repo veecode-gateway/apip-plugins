@@ -33,6 +33,8 @@ lua-resty-openidc   https://github.com/zmartzone/lua-resty-openidc  v1.8.0   470
 
 **Order matters:** lines are installed top to bottom, so dependencies come before the plugins that need them.
 
+**Extra columns are ignored:** consumers read only the first four columns and must ignore anything after the SHA. This repo may add per-entry options there as `key=value` pairs (for example `plugins=oidc`) for its own tooling, without changing the contract with apip-parent.
+
 ### How the APIP build consumes it
 
 For each line, in order, the docker-kong builder stage:

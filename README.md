@@ -99,3 +99,7 @@ When an APIP release changes Kong's own Lua dependencies (for example `lua-resty
 3. Add a `CHANGELOG.md` entry: components changed, APIP versions tested.
 4. Tag `vMAJOR.MINOR.PATCH` and push the tag. Bump **major** when a plugin is removed or a plugin's configuration changes incompatibly, **minor** when a plugin is added, **patch** for fixes and dependency bumps.
 5. apip-parent picks up the tag in its next release plan.
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Each pinned plugin and dependency keeps its own license.

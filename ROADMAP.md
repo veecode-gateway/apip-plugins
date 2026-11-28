@@ -8,12 +8,12 @@ Upstream heads below are the ones last reviewed (2026-11-28). "Ahead / behind" c
 
 | Component | Kind | Kong plugin name | Recommendation | Main blocker |
 | --- | --- | --- | --- | --- |
-| [`mtls-auth`](#mtls-auth) | Plugin (fork) | `mtls-auth` | Include | Tag the fork |
+| [`mtls-auth`](#mtls-auth) | Plugin (fork) | `mtls-auth` | Include | Publish the rock |
 | [`mtls-acl`](#mtls-acl) | Plugin (fork) | `mtls-acl` | Include after fix | Likely ACL bypass from inverted priority |
 | [`oidc`](#oidc) | Plugin (fork needed) | `oidc` | Include after fork | Archived upstream; pins an obsolete openidc |
 | [`oidc-acl`](#oidc-acl) | Plugin (fork) | `oidc-acl` | Include after rewrite | Trusts a spoofable header; Keycloak-only |
-| [`lua-resty-openidc`](#lua-resty-openidc) | Dependency (upstream) | n/a | Include with `oidc` | 1.9.x blocked by Kong's dependency pins |
-| [`lua-resty-jwt`](#lua-resty-jwt) | Dependency (upstream) | n/a | Include with `oidc` | Version choice, module-name clashes |
+| [`lua-resty-openidc`](#lua-resty-openidc) | Library (upstream) | n/a | Include with `oidc` | 1.9.x blocked by Kong's dependency pins |
+| [`lua-resty-jwt`](#lua-resty-jwt) | Library (upstream) | n/a | Include with `oidc` | Version choice, module-name clashes |
 | [`kong-spec-expose`](#kong-spec-expose) | Plugin (fork needed) | `kong-spec-expose` | Optional | `ssl_verify` hard-coded off |
 | [`late-file-log`](#late-file-log) | Plugin (ours) | `late-file-log` | Optional | No rockspec; drifts from core `file-log` |
 | [`kong-rhsso`](#kong-rhsso) | Plugin (fork) | `kong-rhsso` | Not planned | No license |
@@ -24,8 +24,10 @@ Upstream heads below are the ones last reviewed (2026-11-28). "Ahead / behind" c
 - [ ] Transfer the existing forks from `veecode-platform` to `veecode-gateway` (`kong-plugin-mtls-auth`, `kong-plugin-mtls-acl`, `kong-plugin-oidc-acl`, `kong-rhsso`, `kong-plugin-late-file-log`).
 - [ ] Add a tag-protection ruleset in `veecode-gateway` for `v*` tags on this repo and on every fork.
 - [ ] Set up the fork branch model in each fork (default branch mirrors upstream, `veecode` carries patches; see [README](README.md#forks)).
-- [ ] Build the set check: install `plugins.lock` on a `veecode/kong` image the way docker-kong will, start Kong with every plugin enabled, smoke-test each.
-- [ ] Release the first non-empty set, then open the docker-kong and SBOM-generator work in apip-parent ([ADR-0011](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0011-apip-plugins-pinned-plugin-set.md) decision 8).
+- [ ] Create a VeeCode luarocks.org account and API key; store the key as a CI secret where rocks are published.
+- [ ] Write a reusable publish workflow for forks: on a `v*` tag, `luarocks upload` the rockspec and attach the `.src.rock` to the GitHub release.
+- [ ] Build the set check: on a `veecode/kong` image, install the candidate rockspec the way the APIP build will, start Kong with every plugin enabled, smoke-test each.
+- [ ] Publish the first non-empty `apip-plugins` version, then open the apip-parent follow-up work ([ADR-0011](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0011-apip-plugins-luarocks-distribution.md) decision 8).
 
 ## Plugins
 
@@ -49,7 +51,7 @@ Authenticates clients by their TLS client certificate and forwards certificate d
 - [ ] Re-check the priority together with `mtls-acl` (see below).
 - [ ] Remove dead code; add tests (valid cert, missing cert, invalid cert, headers set).
 - [ ] Document the nginx/Kong settings needed for client-certificate verification.
-- [ ] Tag `v1.0.0-veecode.1`.
+- [ ] Rename the rock to `apip-plugin-mtls-auth`; publish `1.0.0.1-1` (tag `v1.0.0.1`).
 
 ### mtls-acl
 
@@ -74,7 +76,7 @@ Allows or denies requests by a certificate attribute (typically the CN) that `mt
 - [ ] Write a regression test that sends a spoofed CN header with a valid, non-allowed certificate.
 - [ ] Set the priority below `mtls-auth`; remove dead code.
 - [ ] Consider reading the certificate data from `kong.ctx.shared` instead of a request header.
-- [ ] Tag `v1.0.0-veecode.1`.
+- [ ] Rename the rock to `apip-plugin-mtls-acl`; publish `1.0.0.1-1` (tag `v1.0.0.1`).
 
 ### oidc
 
@@ -88,7 +90,7 @@ OpenID Connect relying party and bearer-token validation (JWT or introspection),
 
 **Known issues:**
 
-- Rockspec pins `lua-resty-openidc ~> 1.7.6-3`, a version that only exists on a personal branch; upstream merged that work in 1.8.0.
+- Rockspec pins `lua-resty-openidc ~> 1.7.6-3`. The published 1.7.6-3 needs `lua-resty-session <= 3.10`, which Kong 3.10 (4.0.5) can't satisfy; that is why images used a personal branch with session 4.x support. Upstream merged that work in 1.8.0.
 - `ssl_verify` defaults to `"no"`.
 - Defines global functions (`handle`, `make_oidc`, …).
 - With archived upstreams, we become the maintainers; consider watching active forks for fixes.
@@ -96,9 +98,9 @@ OpenID Connect relying party and bearer-token validation (JWT or introspection),
 **Before inclusion:**
 
 - [ ] Fork into `veecode-gateway`.
-- [ ] Bump the rockspec to `lua-resty-openidc` 1.8.0; flip the `ssl_verify` default to verify; make the globals local.
+- [ ] Pin `lua-resty-openidc == 1.8.0-1` and a `lua-resty-jwt` version in the rockspec; flip the `ssl_verify` default to verify; make the globals local.
 - [ ] Run the existing test suite on the APIP image; add tests for the flows we document.
-- [ ] Tag `v1.4.0-veecode.1`.
+- [ ] Rename the rock to `apip-plugin-oidc`; publish `1.4.0.1-1` (tag `v1.4.0.1`).
 
 ### oidc-acl
 
@@ -122,7 +124,7 @@ Allows or denies requests by the user's roles, read from the userinfo header the
 - [ ] Resync the fork to upstream `v1.0-5`.
 - [ ] Rewrite (about 80 lines): local functions, nil-safe role lookup, configurable roles claim, read from `kong.ctx.shared` set by `oidc` instead of a header (needs a matching `oidc` patch).
 - [ ] Add tests, including a spoofed-header case.
-- [ ] Tag `v1.0.5-veecode.1`.
+- [ ] Rename the rock to `apip-plugin-oidc-acl`; publish `1.0.5.1-1` (tag `v1.0.5.1`).
 
 ### kong-spec-expose
 
@@ -139,7 +141,7 @@ Serves the upstream API's OpenAPI spec from a configured URL on `GET …/specz`.
 **Before inclusion:**
 
 - [ ] Fork; make `ssl_verify` configurable (default on) and the trigger path configurable.
-- [ ] Add tests; tag `v1.2.0-veecode.1`.
+- [ ] Add tests; rename the rock to `apip-plugin-kong-spec-expose`; publish `1.2.0.1-1` (tag `v1.2.0.1`).
 
 ### late-file-log
 
@@ -158,7 +160,7 @@ A copy of Kong's core `file-log` plugin with a different priority (1800 instead 
 - [ ] Confirm the use case still needs a separate plugin.
 - [ ] Add a rockspec; diff against the core `file-log` of the target Kong version and port fixes.
 - [ ] Add a check that flags core `file-log` changes on each APIP upstream sync.
-- [ ] Tag `v1.0.0-veecode.1`.
+- [ ] Publish `apip-plugin-late-file-log` `1.0.0.1-1` (tag `v1.0.0.1`).
 
 ### kong-rhsso
 
@@ -168,6 +170,7 @@ Validates bearer tokens against Red Hat SSO / Keycloak token introspection, with
 | --- | --- |
 | Upstream | `pedrofarbo/kong-rhsso` @ `45675418ce05` (2025-09-10), no tags |
 | Our fork | `veecode-platform/kong-rhsso` @ `c7ac19b42c11` (2025-03-19) |
+| Published rock | `kong-plugin-kong-rhsso` up to `0.2.0-1` (by upstream) |
 | Ahead / behind | 0 / 3 (upstream merged our PR #3, then moved on) |
 | License | **none** |
 
@@ -189,6 +192,7 @@ Validates bearer tokens against Oracle IDCS token introspection, trying several 
 | --- | --- |
 | Upstream | `pedrofarbo/kong-oracle-idcs` @ `cf516182635b` (2025-09-10), no tags |
 | Our fork | none |
+| Published rock | `kong-plugin-oracle-idcs` up to `0.2.2-1` (by upstream) |
 | License | MIT |
 
 **Known issues:**
@@ -201,7 +205,9 @@ Validates bearer tokens against Oracle IDCS token introspection, trying several 
 
 **Why not planned:** the security defects need a rewrite, and `oidc` covers the same need. Revisit if a customer needs it.
 
-## Dependencies (referenced, not forked)
+## Libraries (referenced, not forked)
+
+Pinned with `==` in the rockspecs of the plugins that need them, from their published rocks on luarocks.org.
 
 ### lua-resty-openidc
 
@@ -210,7 +216,8 @@ The OIDC library behind the `oidc` plugin.
 | | |
 | --- | --- |
 | Upstream | `zmartzone/lua-resty-openidc` @ `b0ae3789f399` (2026-11-07), latest tag `v1.9.3`, active |
-| Target pin | `v1.8.0` (`4702769443c2c39be3014bd23242e1abec02dee1`) |
+| Published rocks | up to `1.9.3-1` on luarocks.org |
+| Target pin | `lua-resty-openidc == 1.8.0-1`, in the `apip-plugin-oidc` rockspec |
 | License | Apache-2.0 |
 
 **Why 1.8.0:** it is the first release with `lua-resty-session` 4.x support, and the newest one that works with Kong 3.10's pinned dependencies (`lua-resty-session` 4.0.5, `lua-resty-openssl` 1.5.1, `lua-resty-http` 0.17.2). 1.9.0 needs `lua-resty-openssl >= 1.8.0`; 1.9.1+ needs `lua-resty-session == 4.2.0-1`.
@@ -229,11 +236,12 @@ JWT signing and verification, required by `lua-resty-openidc`. Not shipped by Ko
 | | |
 | --- | --- |
 | Upstream | `cdbattags/lua-resty-jwt` @ `28775d72c9d6` (2026-10-07), latest tag `v0.4.0`, active |
-| Target pin | to be decided |
+| Published rocks | up to `0.4.0-1` on luarocks.org |
+| Target pin | to be decided, in the `apip-plugin-oidc` rockspec |
 | License | Apache-2.0 |
 
 **Open questions:**
 
 - [ ] Which version works with `lua-resty-openidc` 1.8.0 (needs `>= 0.2.0`)? `v0.4.0` reworked crypto on top of `lua-resty-openssl` (needs `>= 1.1.0`; Kong ships 1.5.1).
-- [ ] `v0.4.0` builds `resty.hmac` from a git submodule (`third-party/lua-resty-hmac`), so the build must clone with submodules.
+- [ ] `0.4.0-1` builds `resty.hmac` from a git submodule (`third-party/lua-resty-hmac`), and its rock fetches source with `git+https`: check that `luarocks install` brings in the submodule.
 - [ ] It installs generic top-level modules (`resty.utils`, `resty.evp`, `resty.hmac`): check they don't clash with modules already in the APIP image.

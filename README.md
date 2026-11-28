@@ -1,57 +1,46 @@
 # apip-plugins
 
-The pinned set of optional Kong plugins built into [VeeCode APIP](https://github.com/veecode-gateway/apip-parent) images (`veecode/kong`, regular and distroless).
+The set of optional Kong plugins built into [VeeCode APIP](https://github.com/veecode-gateway/apip-parent) images (`veecode/kong`, regular and distroless).
 
-This repo holds no plugin code. It decides **which** plugins and Lua dependencies APIP ships, pins each one to an exact commit, and owns everything that decision needs: the forks, upstream tracking, Kong compatibility, and testing. The design is recorded in apip-parent's [ADR-0011](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0011-apip-plugins-pinned-plugin-set.md).
+This repo holds no plugin code. It decides **which** plugins APIP ships, pins each one to an exact rock version, and owns everything that decision needs: the forks, upstream tracking, Kong compatibility, and testing. The design is recorded in apip-parent's [ADR-0011](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0011-apip-plugins-luarocks-distribution.md).
 
-> **Status:** setup only. No set has been released yet; `plugins.lock` is empty. See [ROADMAP.md](ROADMAP.md) for the candidate plugins.
+> **Status:** setup only. No set has been released yet; the meta-rockspec pins nothing. See [ROADMAP.md](ROADMAP.md) for the candidate plugins.
 
 ## The contract with apip-parent
 
-apip-parent knows exactly two things about this repo:
+apip-parent knows exactly one thing about this repo: **the version of the `apip-plugins` rock.**
 
-1. **A tag.** A release of apip-plugins is a git tag (`vMAJOR.MINOR.PATCH`). docker-kong pins one tag per APIP release.
-2. **`plugins.lock` at that tag.** The image build reads it and installs what it lists, nothing else.
+`apip-plugins` is a meta-rock published to luarocks.org. It contains no code; its rockspec pins, with `==`, the exact version of every plugin rock in the set. The APIP image build runs:
 
-Everything else — choosing plugins, patching forks, following upstream, testing against Kong — happens here and must not leak into apip-parent. If an APIP release needs something from this repo, the answer is a new tag.
-
-## `plugins.lock`
-
-One component per line, whitespace-separated, `#` starts a comment:
-
-```pre
-# name              repo                                            tag      sha
-lua-resty-openidc   https://github.com/zmartzone/lua-resty-openidc  v1.8.0   4702769443c2c39be3014bd23242e1abec02dee1
+```bash
+luarocks install apip-plugins <version>
 ```
 
-| Column | Meaning |
-| --- | --- |
-| `name` | Label for humans, SBOM and logs. Usually the rock name. |
-| `repo` | HTTPS clone URL. A `veecode-gateway` fork for plugins we maintain; the upstream repo for dependencies we only reference. |
-| `tag` | The git tag to check out. |
-| `sha` | The full 40-character commit SHA that `tag` must resolve to. Tags can move; the SHA is the pin. |
+Everything else — choosing plugins, patching forks, following upstream, testing against Kong — happens here and must not leak into apip-parent. If an APIP release needs something from this repo, the answer is a new `apip-plugins` version.
 
-**Order matters:** lines are installed top to bottom, so dependencies come before the plugins that need them.
+## How a set is defined
 
-**Extra columns are ignored:** consumers read only the first four columns and must ignore anything after the SHA. This repo may add per-entry options there as `key=value` pairs (for example `plugins=oidc`) for its own tooling, without changing the contract with apip-parent.
+[`apip-plugins-scm-1.rockspec`](apip-plugins-scm-1.rockspec) is the working copy of the set. Its `dependencies` list one plugin rock per line, exact version, with a comment on why it is there:
 
-### How the APIP build consumes it
+```lua
+dependencies = {
+  "lua >= 5.1",
+  "apip-plugin-mtls-auth == 1.0.0.1-1",  -- mTLS client auth (Enterprise-only in Kong)
+  "apip-plugin-mtls-acl == 1.0.0.1-1",   -- CN allow/deny list on top of mtls-auth
+}
+```
 
-For each line, in order, the docker-kong builder stage:
+Library dependencies are not listed here. Each plugin rockspec pins the libraries it needs (for example `lua-resty-openidc == 1.8.0-1`), and luarocks installs them along with the plugin.
 
-1. clones `repo` at `tag`, including submodules;
-2. fails the build unless `HEAD` equals `sha`;
-3. runs `luarocks make --deps-mode=none` on the **single** `*.rockspec` at the repo root.
+### Rules for a rock in the set
 
-`--deps-mode=none` means luarocks never fetches anything on its own: every dependency a plugin needs beyond what Kong already ships must have its own line. The result is copied into both image variants, and `plugins.lock` itself ships in the image at `/usr/local/share/apip-plugins/plugins.lock`.
+Every plugin rock in the set must:
 
-### Rules for a pinned repo
-
-Every repo listed in `plugins.lock` must:
-
-- have exactly one `*.rockspec` at its root, buildable with the `builtin` build type (pure Lua, no compiler);
-- install plugin modules under `kong.plugins.<name>.*` and library modules without clashing with modules Kong already ships;
-- load on the Kong version of the APIP images the tag is tested against.
+- be pure Lua (`builtin` build type, no compiler);
+- install plugin modules under `kong.plugins.<name>.*` only;
+- pin its dependencies with `==`, and only to libraries that do not replace a rock Kong already ships. The APIP build fails if installing the set adds or changes a rock that was already installed;
+- not bring library modules whose names clash with modules already in the APIP image;
+- load on the Kong version of the APIP images the set is tested against.
 
 ## Plugins are opt-in
 
@@ -67,10 +56,12 @@ Plugins we maintain live in their own repos in the [`veecode-gateway`](https://g
 
 - **Branches:** the default branch mirrors upstream untouched; a `veecode` branch carries our patches on top. `git diff upstream/<default>..veecode` is always the full list of our changes.
 - **Commits:** our patches use the `fix(apip):` / `feat(apip):` prefixes.
-- **Tags:** `v<upstream-version>-veecode.<N>` on the `veecode` branch (for example `v1.4.0-veecode.1`). Upstreams without versions use the rockspec version.
+- **Rock names:** `apip-plugin-<kong plugin name>` (for example `apip-plugin-oidc`). Upstream rock names are taken on luarocks.org; the Kong plugin name itself does not change.
+- **Versions:** the upstream version plus our release number as a fourth part. Upstream `1.4.0`, our first release: rock `1.4.0.1-1`, git tag `v1.4.0.1`. Upstreams without a usable version use the rockspec version (`1.0-5` becomes `1.0.5`).
+- **Releases:** each tag publishes the rock to luarocks.org and attaches the same `.src.rock` to the GitHub release as a mirror.
 - **Upstream first:** fixes are proposed upstream when upstream is alive.
 
-Third-party Lua **dependencies** that are actively maintained (`lua-resty-openidc`, `lua-resty-jwt`) are **not forked**: they are referenced from upstream and pinned by tag and SHA. A dependency is forked only if its upstream goes inactive or disappears.
+Third-party Lua **libraries** that are actively maintained (`lua-resty-openidc`, `lua-resty-jwt`) are **not forked**: plugin rockspecs pin their published upstream rocks. A library is forked only if its upstream goes inactive or disappears.
 
 ## Tracking upstream
 
@@ -83,25 +74,28 @@ git rev-list --left-right --count upstream/<default>...veecode  # behind  ahead
 git log --oneline veecode..upstream/<default>                   # what we have not reviewed
 ```
 
-For unforked dependencies, compare the pinned tag with the latest upstream tag and read its changelog, with security fixes first.
+For libraries, compare the pinned rock version with the latest published one and read its changelog, with security fixes first.
 
 ## Compatibility and testing
 
-A tag claims that its set works on specific APIP versions; [CHANGELOG.md](CHANGELOG.md) lists them per tag. Planned checks before a tag (not built yet):
+Each `apip-plugins` version claims that its set works on specific APIP versions; [CHANGELOG.md](CHANGELOG.md) lists them per release. Planned checks before a release (not built yet):
 
 - **Per plugin**, in each fork: unit and regression tests (for example, the `mtls-acl` plugin-priority ordering).
-- **Per set**, in this repo: install the whole `plugins.lock` on the target `veecode/kong` image the same way docker-kong does, start Kong with every plugin enabled, and smoke-test each one.
+- **Per set**, in this repo: on the target `veecode/kong` image, run `luarocks make` on the candidate rockspec the way the APIP build will install it, start Kong with every plugin enabled, and smoke-test each one.
 
 When an APIP release changes Kong's own Lua dependencies (for example `lua-resty-session` or `lua-resty-openssl`), the current set is validated here against the candidate image before that release ships.
 
 ## Releasing a set
 
-1. Update `plugins.lock` (every line with tag **and** SHA).
+1. Update the dependencies in `apip-plugins-scm-1.rockspec`.
 2. Run the set checks against the target APIP image(s).
-3. Add a `CHANGELOG.md` entry: components changed, APIP versions tested.
-4. Tag `vMAJOR.MINOR.PATCH` and push the tag. Bump **major** when a plugin is removed or a plugin's configuration changes incompatibly, **minor** when a plugin is added, **patch** for fixes and dependency bumps.
-5. apip-parent picks up the tag in its next release plan.
+3. Copy it to `rockspecs/apip-plugins-X.Y.Z-1.rockspec`, with `version = "X.Y.Z-1"` and `source.tag = "vX.Y.Z"`.
+4. Add a `CHANGELOG.md` entry: rocks changed, APIP versions tested. Commit.
+5. Tag `vX.Y.Z`, push the tag, and publish with `luarocks upload rockspecs/apip-plugins-X.Y.Z-1.rockspec`.
+6. apip-parent picks up the new version in its next release plan.
+
+Bump **major** when a plugin is removed or a plugin's configuration changes incompatibly (both break users who enabled it), **minor** when a plugin is added, **patch** for fixes and library bumps.
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Each pinned plugin and dependency keeps its own license.
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Each plugin and library in the set keeps its own license.

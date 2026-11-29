@@ -47,7 +47,7 @@ All of phase 1 except its last step runs in sessions started in apip-plugins ([P
 - [x] Transfer `kong-plugin-mtls-auth` from `veecode-platform` to `veecode-gateway` and rename it `apip-plugin-mtls-auth` ([PDR-0002](docs/pdr/0002-naming-and-versioning.md)); add the `v*` tag protection; clone it into `plugins/`. Done 2026-11-29; the org secret `LUAROCKS_API_KEY` is visible to it.
 - [x] Bring the repo to the standard shape ([PDR-0003](docs/pdr/0003-workspace-and-plugin-repos.md)): `apip-plugin-mtls-auth-1.0.0.1-1.rockspec`, handler `VERSION = "1.0.0"`, `.pongo/pongorc`, `test.yml`, `release.yml`, `CHANGELOG.md`. **Finding:** Kong refuses to load a plugin whose `VERSION` has four parts, so the handler keeps upstream's `1.0.0` ([PDR-0002](docs/pdr/0002-naming-and-versioning.md) amended).
 - [x] Do the mtls-auth [before-inclusion](#mtls-auth) items, with specs run through the adapter, locally and in `test.yml`. 16/16 specs pass locally (arm64) and in CI (amd64, 2m15s including the test-image build), 2026-11-29.
-- [x] Tag `v1.0.0.1`: publishes `apip-plugin-mtls-auth` `1.0.0.1-1` ([luarocks.org](https://luarocks.org/modules/veecode/apip-plugin-mtls-auth), [release](https://github.com/veecode-gateway/apip-plugin-mtls-auth/releases/tag/v1.0.0.1), 2026-11-29). Installed from luarocks.org into `veecode/kong:3.10.0-veecode.12`, Kong loads it; the runtime image needs `unzip` to install rocks, which the planned builder stage provides.
+- [x] Tag `v1.0.0.1`: publishes `apip-plugin-mtls-auth` `1.0.0.1-1` ([luarocks.org](https://luarocks.org/modules/veecode/apip-plugin-mtls-auth), [release](https://github.com/veecode-gateway/apip-plugin-mtls-auth/releases/tag/v1.0.0.1), 2026-11-29). Installed from luarocks.org into `veecode/kong:3.10.0-veecode.12`, Kong loads it; the runtime image needs `unzip` to install rocks, which [`docker-kong/Dockerfile.plugins.rhel10`](https://github.com/veecode-gateway/docker-kong/blob/master/Dockerfile.plugins.rhel10) provides.
 
 #### 1c. The bundle
 
@@ -56,10 +56,10 @@ All of phase 1 except its last step runs in sessions started in apip-plugins ([P
 
 #### 1d. apip-parent (its own session, in apip-parent)
 
-- [ ] On a branch, prototype the ADR-0011 follow-ups against `0.1.0`: the docker-kong builder stage, the install guards, and the SBOM change. Build both image variants locally and run the image smoke with `KONG_PLUGINS=bundled,mtls-auth`.
-- [ ] Update the PDRs and ADR-0011 with what the pilot taught, then ask for their approval.
+- [x] On a branch, prototype the ADR-0011 follow-ups against `0.1.0`: the docker-kong builder stage, the install guards, and the SBOM change. Build both image variants locally and run the image smoke with `KONG_PLUGINS=bundled,mtls-auth`. Done in [docker-kong#1](https://github.com/veecode-gateway/docker-kong/pull/1) and [apip-parent#3](https://github.com/veecode-gateway/apip-parent/pull/3); docker-kong `master` pins `apip-plugins` `0.1.0-1` in `apip-plugins.version`.
+- [x] Update the PDRs and ADR-0011 with what the pilot taught, then ask for their approval. [ADR-0011](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0011-apip-plugins-luarocks-distribution.md) is Accepted (decisions 3, 4 and 6 changed); the PDRs are updated and their approval is a follow-up below.
 
-**Exit criteria:**
+**Exit criteria (met 2026-11-29):**
 
 - mtls-auth's specs pass through the adapter, in CI, on the current `veecode/kong`.
 - Both the regular and the distroless image, built from the single `apip-plugins` pin, load `mtls-auth`.
@@ -67,6 +67,15 @@ All of phase 1 except its last step runs in sessions started in apip-plugins ([P
 - The SBOM lists the plugin rock.
 
 No APIP release ships the set before these criteria are met.
+
+#### Follow-ups from the pilot
+
+- [ ] Stop the meta-rock from installing this repo's files: `0.0.0-1` and `0.1.0-1` install `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `LICENSE` (and `CLAUDE.md` in `0.1.0-1`) as rock docs into both images. Fixed in the rockspec (`source.dir = "apip-plugins/rock"`) and guarded by the bundle smoke test.
+- [ ] Release `apip-plugins` `0.1.1` (same set) with that fix, then have apip-parent move its pin from `0.1.0-1` to `0.1.1-1`.
+- [ ] Decide whether to withdraw `0.0.0-1` and `0.1.0-1` from luarocks.org ([PDR-0004](docs/pdr/0004-bundle-and-publishing.md) decision 8), only after the pin moves.
+- [x] PDR-0004: exact pins with a revision; no revision bumps for the meta-rock; when a published version may be withdrawn.
+- [x] Bundle smoke guards compare without `diff` (the image has none), and install candidates through a real git fetch.
+- [ ] Approve the six PDRs.
 
 ### Phase 2: remaining plugins
 

@@ -2,6 +2,18 @@
 
 Each entry is a release of the `apip-plugins` meta-rock: the plugin rocks that changed and the APIP image versions the set was tested against.
 
+## 0.1.1
+
+Tested on APIP 3.10.0-veecode.12. Same set as `0.1.0`; use this version instead of `0.1.0`.
+
+- The `apip-plugins` rock no longer installs this repo's files. `0.1.0-1` installed `CHANGELOG.md`, `CLAUDE.md`, `LICENSE`, `README.md` and `ROADMAP.md` (and `0.0.0-1` all but `CLAUDE.md`) under `rocks-5.1/apip-plugins/<version>/doc/` in the APIP images, because luarocks installs matching files from the build directory as docs. The rock now builds from the empty `rock/` directory and installs only its rockspec.
+- No plugin rock changed: `apip-plugin-mtls-auth` stays at `1.0.0.1-1`.
+
+Also in this release:
+
+- Bundle smoke test installs candidates through a real git fetch, fails if the meta-rock installs any file besides its rockspec, and compares rock lists without `diff`, which the image lacks.
+- PDR-0004: exact pins with a revision, no revision bumps for the meta-rock, and when a published version may be withdrawn.
+
 ## 0.1.0
 
 Tested on APIP 3.10.0-veecode.12. First set with a plugin; the pilot of the plugin path (ROADMAP phase 1).

@@ -12,9 +12,14 @@ rockspec_format = "3.0"
 package = "apip-plugins"
 version = "scm-1"
 
+-- luarocks installs as docs every README*, LICENSE*, COPYING* and *.md file in
+-- the build directory. source.dir points the build at rock/, which holds none,
+-- so the rock installs only its rockspec. (The path starts with the clone's
+-- directory name, which luarocks takes from the URL.)
 source = {
   url = "git+https://github.com/veecode-gateway/apip-plugins.git",
   branch = "main",
+  dir = "apip-plugins/rock",
 }
 
 description = {

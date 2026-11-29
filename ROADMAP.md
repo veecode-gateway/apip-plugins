@@ -27,7 +27,7 @@ One plugin goes through the whole path first: fork → rock on luarocks.org → 
 
 - [x] luarocks.org account [`veecode`](https://luarocks.org/modules/veecode); its API key is the `veecode-gateway` org secret `LUAROCKS_API_KEY`.
 - [x] Reusable publish workflow, [`publish-rock.yml`](.github/workflows/publish-rock.yml) (see [README](README.md#publishing)).
-- [ ] Publish `apip-plugins` `0.0.0` (empty set): reserves the name and is the workflow's first real run.
+- [x] Publish `apip-plugins` `0.0.0` (empty set): reserves the name and is the workflow's first real run ([luarocks.org](https://luarocks.org/modules/veecode/apip-plugins), 2026-11-29).
 - [ ] Add a tag-protection ruleset in `veecode-gateway` for `v*` tags on this repo.
 
 ### Phase 1: pilot with mtls-auth

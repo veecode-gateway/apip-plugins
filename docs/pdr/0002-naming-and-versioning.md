@@ -13,7 +13,8 @@ What Kong and its tooling actually require (checked 2026-11-29):
 - **Kong loads plugins by module path.** For each name in `KONG_PLUGINS` it requires `kong.plugins.<name>.handler` (`kong/db/dao/plugins.lua` in Kong 3.10), and the schema's `name` must match. The rock name is never read.
 - **Kong's plugin docs** ask for `kong/plugins/<name>/handler.lua`, `schema.lua` and `spec/<name>/`; they set no rock or repo naming rule.
 - **Pongo** uses the `kong-plugin-` prefix only as a fallback: when `pongo init` finds no `kong/plugins/<name>` directory, it guesses the plugin name from a working directory called `kong-plugin-<name>`. Our repos always have that directory.
-- **Hybrid mode** compares a plugin's `VERSION` between control and data planes by major and minor only (`kong/clustering/compat/version.lua`), so extra version parts are harmless.
+- **Kong only loads a plugin whose handler `VERSION` is `x.y.z`.** It parses the string with the `version` library, refuses to load the plugin when there is a fourth part (`1.0.0.1`), and trims any suffix (`1.0.0-apip.1` becomes `1.0.0`) before the Admin API reports it (`kong/db/dao/plugins.lua` in Kong 3.10; found by the mtls-auth pilot).
+- **Hybrid mode** compares a plugin's `VERSION` between control and data planes by major and minor only (`kong/clustering/compat/version.lua`).
 
 So `kong-plugin-` is a convention, not a requirement.
 
@@ -25,7 +26,7 @@ So `kong-plugin-` is a convention, not a requirement.
 4. **Plugin versions: upstream version plus our release number as a fourth part.** Upstream `1.4.0`, our first release: `1.4.0.1`, our next: `1.4.0.2`. A plugin with no usable upstream version starts from its rockspec version (`1.0-5` becomes `1.0.5`). A plugin we write uses plain `X.Y.Z`.
    - Git tag: `v1.4.0.1`.
    - Rock version: `1.4.0.1-1`. The revision after the dash goes up only for a rockspec-only fix that reuses the same tag (`1.4.0.1-2`).
-   - `handler.lua` `VERSION`: the same `1.4.0.1`, so the Admin API reports what is installed.
+   - `handler.lua` `VERSION`: upstream's `x.y.z` (`1.4.0`), because Kong loads nothing else. The Admin API therefore shows the upstream version; `luarocks list` shows the full one.
    - When we rebase on a new upstream version, the fourth part restarts at 1 (`1.5.0.1`).
 5. **Bundle versions:** the `apip-plugins` meta-rock uses semver `X.Y.Z`, rock revision `-1`, tag `vX.Y.Z`.
    - **Major:** a plugin is removed, or a plugin's configuration changes incompatibly (both break users who enabled it).
@@ -38,6 +39,7 @@ So `kong-plugin-` is a convention, not a requirement.
 - Our rocks never collide with upstream rocks, and a search for `apip-plugin` lists exactly what VeeCode publishes.
 - A fork's repo name no longer matches upstream's. The `upstream` git remote and the roadmap record the link.
 - The fourth version part tells at a glance which upstream release a fork is based on.
+- The Admin API cannot tell two of our releases of the same upstream version apart; the rock version in the image can.
 
 ## Alternatives Considered
 

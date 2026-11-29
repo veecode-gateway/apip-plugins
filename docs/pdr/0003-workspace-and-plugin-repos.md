@@ -39,9 +39,10 @@ Plugin work also has its own rules: its own changelogs ([PDR-0006](0006-changelo
    └── NOTICE                      # when upstream has one, or we add attribution
    ```
 
-4. **Forks keep their link to upstream:**
-   - The default branch mirrors upstream untouched; a `veecode` branch carries our patches on top. `git diff upstream/<default>..veecode` is always the full list of our changes. Tags and releases are cut from `veecode`.
-   - Our commits use the `fix(apip):` / `feat(apip):` prefixes.
+4. **Forks carry our code and keep track of upstream:**
+   - The default branch (`main`) is ours: it holds upstream's history plus our commits, and tags and releases are cut from it. Many upstreams are abandoned, so a fork must be able to move on without them.
+   - Upstream stays an `upstream` git remote. New upstream commits are reviewed and merged into `main` when we want them; `git log main..upstream/<default>` lists what we have not taken, and `git diff upstream/<default>...main` what we added.
+   - Our commits use the `fix(apip):` / `feat(apip):` prefixes, so they stand out from upstream's in `git log`.
    - Fixes are proposed upstream when upstream is alive.
    - Our repos live in the `veecode-gateway` org with a `v*` tag-protection ruleset.
 5. **Libraries are not forked.** Actively maintained Lua libraries (`lua-resty-openidc`, `lua-resty-jwt`) are pinned with `==` in plugin rockspecs from their published rocks. A library is forked only if its upstream goes inactive or disappears; it then follows this PDR too.

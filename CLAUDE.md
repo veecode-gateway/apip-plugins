@@ -16,13 +16,13 @@ This repo is cloned inside apip-parent, so its CLAUDE.md is loaded too. For work
 - `docs/pdr/`: Plugin Decision Records. Read the [index](docs/pdr/README.md) before changing how plugins are named, built, tested or published.
 - `ROADMAP.md`: candidate plugins and the migration plan. `CHANGELOG.md`: one entry per bundle release.
 - `.github/workflows/publish-rock.yml`: the only way rocks are published.
-- `tools/pongo/`: the Pongo adapter for testing against `veecode/kong` (once built).
+- `tools/pongo/`: the Pongo adapter for testing against `veecode/kong` ([README](tools/pongo/README.md)).
 - `plugins/<repo>/`: plugin repos, each its own git repo, gitignored here.
 
 ## Rules
 
-- **Names** ([PDR-0002](docs/pdr/0002-naming-and-versioning.md)): never change a Kong plugin name; rock, repo and directory are `apip-plugin-<name>`; versions are upstream plus a fourth part (`1.0.0.1`, rock `1.0.0.1-1`, tag `v1.0.0.1`).
-- **Repos** ([PDR-0003](docs/pdr/0003-workspace-and-plugin-repos.md)): target a plugin with `git -C plugins/<repo> …`; patches go on the `veecode` branch with `fix(apip):` / `feat(apip):` prefixes; the default branch mirrors upstream.
+- **Names** ([PDR-0002](docs/pdr/0002-naming-and-versioning.md)): never change a Kong plugin name; rock, repo and directory are `apip-plugin-<name>`; versions are upstream plus a fourth part (`1.0.0.1`, rock `1.0.0.1-1`, tag `v1.0.0.1`), but the handler `VERSION` stays upstream's `x.y.z` because Kong loads nothing else.
+- **Repos** ([PDR-0003](docs/pdr/0003-workspace-and-plugin-repos.md)): target a plugin with `git -C plugins/<repo> …`; our commits go on `main` with `fix(apip):` / `feat(apip):` prefixes; upstream is the `upstream` remote, merged in when wanted.
 - **Publishing** ([PDR-0004](docs/pdr/0004-bundle-and-publishing.md)): never run `luarocks upload` by hand and never move or delete a pushed `v*` tag. Push a tag only when the user asks.
 - **Testing** ([PDR-0005](docs/pdr/0005-plugin-testing.md)): Pongo through the adapter, against the regular `veecode/kong` image. Never start Docker on your own; ask first, and stop containers when done (`pongo down`).
 - **Changelogs** ([PDR-0006](docs/pdr/0006-changelogs.md)): detailed in the plugin repo; one line per changed rock in this repo's `CHANGELOG.md` at bundle release.

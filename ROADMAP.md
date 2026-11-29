@@ -8,7 +8,7 @@ Upstream heads below are the ones last reviewed (2026-11-28). "Ahead / behind" c
 
 | Component | Kind | Kong plugin name | Recommendation | Main blocker |
 | --- | --- | --- | --- | --- |
-| [`mtls-auth`](#mtls-auth) | Plugin (fork) | `mtls-auth` | Include (pilot) | Publish the rock |
+| [`mtls-auth`](#mtls-auth) | Plugin (fork) | `mtls-auth` | Include (pilot) | None: `1.0.0.1-1` published |
 | [`mtls-acl`](#mtls-acl) | Plugin (fork) | `mtls-acl` | Include after fix | Likely ACL bypass from inverted priority |
 | [`oidc`](#oidc) | Plugin (fork needed) | `oidc` | Include after fork | Archived upstream; pins an obsolete openidc |
 | [`oidc-acl`](#oidc-acl) | Plugin (fork) | `oidc-acl` | Include after rewrite | Trusts a spoofable header; Keycloak-only |
@@ -47,7 +47,7 @@ All of phase 1 except its last step runs in sessions started in apip-plugins ([P
 - [x] Transfer `kong-plugin-mtls-auth` from `veecode-platform` to `veecode-gateway` and rename it `apip-plugin-mtls-auth` ([PDR-0002](docs/pdr/0002-naming-and-versioning.md)); add the `v*` tag protection; clone it into `plugins/`. Done 2026-11-29; the org secret `LUAROCKS_API_KEY` is visible to it.
 - [x] Bring the repo to the standard shape ([PDR-0003](docs/pdr/0003-workspace-and-plugin-repos.md)): `apip-plugin-mtls-auth-1.0.0.1-1.rockspec`, handler `VERSION = "1.0.0"`, `.pongo/pongorc`, `test.yml`, `release.yml`, `CHANGELOG.md`. **Finding:** Kong refuses to load a plugin whose `VERSION` has four parts, so the handler keeps upstream's `1.0.0` ([PDR-0002](docs/pdr/0002-naming-and-versioning.md) amended).
 - [x] Do the mtls-auth [before-inclusion](#mtls-auth) items, with specs run through the adapter, locally and in `test.yml`. 16/16 specs pass locally (arm64) and in CI (amd64, 2m15s including the test-image build), 2026-11-29.
-- [ ] Tag `v1.0.0.1`: publishes `apip-plugin-mtls-auth` `1.0.0.1-1`.
+- [x] Tag `v1.0.0.1`: publishes `apip-plugin-mtls-auth` `1.0.0.1-1` ([luarocks.org](https://luarocks.org/modules/veecode/apip-plugin-mtls-auth), [release](https://github.com/veecode-gateway/apip-plugin-mtls-auth/releases/tag/v1.0.0.1), 2026-11-29). Installed from luarocks.org into `veecode/kong:3.10.0-veecode.12`, Kong loads it; the runtime image needs `unzip` to install rocks, which the planned builder stage provides.
 
 #### 1c. The bundle
 
@@ -88,8 +88,9 @@ Authenticates clients by their TLS client certificate and forwards certificate d
 | | |
 | --- | --- |
 | Upstream | `callistaenterprise/kong-plugin-mtls-auth` @ `7007140b50ee` (2023-04-14), no tags, quiet since 2023 |
-| Our fork | `veecode-platform/kong-plugin-mtls-auth` @ `e9711be1fbf5` (2024-02-27) |
-| Ahead / behind | 3 / 0 |
+| Our fork | `veecode-gateway/apip-plugin-mtls-auth` @ `fc10147ec680` (2026-11-29), moved from `veecode-platform/kong-plugin-mtls-auth` |
+| Ahead / behind | 6 / 0 |
+| Published rock | `apip-plugin-mtls-auth` `1.0.0.1-1` |
 | License | Apache-2.0 |
 
 **Our patches:** ported to the Kong 3.x plugin API (upstream uses `BasePlugin`, removed in Kong 3.0, so upstream does not load on 3.x); priority changed from 975 to 1601.
@@ -101,7 +102,7 @@ Authenticates clients by their TLS client certificate and forwards certificate d
 - [x] Re-check the priority together with `mtls-acl` (see below): 1601 stays (after `cors` 2000 and `session` 1900, before `jwt` 1450 and every other bundled auth plugin); `mtls-acl` must go below it.
 - [x] Remove dead code; add tests (valid cert, missing cert, invalid cert, headers set). The tests found a 500 when a certificate lacks a configured field (e.g. no `O`); fixed by removing the header.
 - [x] Document the nginx/Kong settings needed for client-certificate verification (README: `optional` vs `on`, measured behaviour).
-- [ ] Rename the rock to `apip-plugin-mtls-auth`; publish `1.0.0.1-1` (tag `v1.0.0.1`).
+- [x] Rename the rock to `apip-plugin-mtls-auth`; publish `1.0.0.1-1` (tag `v1.0.0.1`).
 
 ### mtls-acl
 

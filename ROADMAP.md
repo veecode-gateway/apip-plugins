@@ -52,7 +52,7 @@ All of phase 1 except its last step runs in sessions started in apip-plugins ([P
 #### 1c. The bundle
 
 - [x] Build the bundle smoke test ([PDR-0005](docs/pdr/0005-plugin-testing.md) level 3): [`tools/smoke/`](tools/smoke/README.md), run by `smoke.yml` and before every publish in `release.yml`. Its guards were checked against a replaced Kong rock, a missing version, a plugin without a case, and a wrong status (2026-11-29).
-- [ ] Release `apip-plugins` `0.1.0` with mtls-auth as the only plugin.
+- [x] Release `apip-plugins` `0.1.0` with mtls-auth as the only plugin ([luarocks.org](https://luarocks.org/modules/veecode/apip-plugins), [release](https://github.com/veecode-gateway/apip-plugins/releases/tag/v0.1.0), 2026-11-29). The published version passes the bundle smoke test when installed by name from luarocks.org.
 
 #### 1d. apip-parent (its own session, in apip-parent)
 

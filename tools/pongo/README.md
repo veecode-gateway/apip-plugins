@@ -29,12 +29,10 @@ Each run, `apip-pongo`:
 
 ## Settings
 
-Both live at the top of `apip-pongo`:
-
-| Setting | Current | Changes when |
-| --- | --- | --- |
-| `APIP_VERSION` | `3.10.0-veecode.12` | Every APIP release (PDR-0005, decision 3) |
-| `PONGO_COMMIT` | `19b7101` (Pongo 2.30.0) | We choose to move Pongo |
+| Setting | Where | Current | Changes when |
+| --- | --- | --- | --- |
+| APIP version | [`tools/apip-version`](../apip-version), shared with the [bundle smoke test](../smoke/README.md) | `3.10.0-veecode.12` | Every APIP release (PDR-0005, decision 3) |
+| `PONGO_COMMIT` | top of `apip-pongo` | `19b7101` (Pongo 2.30.0) | We choose to move Pongo |
 
 To try a candidate image without editing the file, set `APIP_VERSION` in the environment:
 

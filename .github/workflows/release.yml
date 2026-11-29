@@ -1,4 +1,5 @@
-# Publish the apip-plugins meta-rock when a vX.Y.Z tag is pushed.
+# Publish the apip-plugins meta-rock when a vX.Y.Z tag is pushed, after the
+# bundle smoke test passes on its release rockspec.
 name: Release
 
 on:
@@ -6,7 +7,14 @@ on:
     tags: ["v*"]
 
 jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: tools/smoke/bundle-smoke "rockspecs/apip-plugins-${GITHUB_REF_NAME#v}-1.rockspec"
+
   publish:
+    needs: smoke
     permissions:
       contents: write
     uses: ./.github/workflows/publish-rock.yml

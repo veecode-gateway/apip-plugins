@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Bundle smoke test (PDR-0005, level 3). Installs a candidate apip-plugins
+# bundle on veecode/kong as the APIP build does, starts Kong DB-less with every
+# plugin in the set enabled, and sends one request per plugin.
+#
+#   tools/smoke/bundle-smoke                                   # apip-plugins-scm-1.rockspec
+#   tools/smoke/bundle-smoke rockspecs/apip-plugins-0.1.0-1.rockspec
+#   tools/smoke/bundle-smoke 0.1.0                             # published version
+
+set -euo pipefail
+
+SMOKE_DIR=$(cd "$(dirname "$(realpath "$0")")" && pwd)
+REPO_DIR=$(dirname "$(dirname "$SMOKE_DIR")")
+APIP_VERSION="${APIP_VERSION:-$(cat "$REPO_DIR/tools/apip-version")}"
+BUNDLE="${1:-$REPO_DIR/apip-plugins-scm-1.rockspec}"
+IMAGE="apip-plugins-smoke:local"
+
+log() { echo "bundle-smoke: $*" >&2; }
+fail() { log "FAIL: $*"; exit 1; }
+
+context=$(mktemp -d)
+container=""
+cleanup() {
+  [[ -n "$container" ]] && docker rm -f "$container" >/dev/null 2>&1
+  rm -rf "$context"
+}
+trap cleanup EXIT
+
+cp "$SMOKE_DIR/Dockerfile" "$SMOKE_DIR/install-bundle.sh" "$context/"
+mkdir "$context/candidate"
+if [[ -f "$BUNDLE" ]]; then
+  cp "$BUNDLE" "$context/candidate/"
+  log "candidate $(basename "$BUNDLE") on veecode/kong:$APIP_VERSION"
+else
+  echo "$BUNDLE" >"$context/candidate/VERSION"
+  log "published apip-plugins $BUNDLE on veecode/kong:$APIP_VERSION"
+fi
+
+if ! docker build --progress=plain --build-arg APIP_VERSION="$APIP_VERSION" -t "$IMAGE" "$context" >"$context/build.log" 2>&1; then
+  grep -vE '^#[0-9]+ (sha256|DONE|CACHED|\[internal\])' "$context/build.log" | tail -n 40 >&2
+  fail "installing the bundle failed"
+fi
+
+mapfile -t plugins < <(docker run --rm --entrypoint cat "$IMAGE" /apip-plugins.txt)
+log "plugins in the set: ${plugins[*]:-none}"
+
+config='{"_format_version":"3.0","services":[{"name":"smoke","url":"http://127.0.0.1:8001/status","routes":[]}]}'
+for name in "${plugins[@]}"; do
+  case_file="$SMOKE_DIR/cases/$name.json"
+  [[ -f "$case_file" ]] || fail "no smoke case for plugin '$name' (add tools/smoke/cases/$name.json)"
+  config=$(jq --arg name "$name" --slurpfile c "$case_file" \
+    '.services[0].routes += [{name: $name, paths: ["/smoke/" + $name], plugins: [{name: $name, config: $c[0].config}]}]' \
+    <<<"$config")
+done
+echo "$config" >"$context/kong.json"
+chmod 644 "$context/kong.json"
+
+enabled=$(IFS=,; echo "bundled${plugins[*]:+,${plugins[*]}}")
+container=$(docker run -d \
+  -e KONG_DATABASE=off \
+  -e KONG_DECLARATIVE_CONFIG=/smoke/kong.json \
+  -e KONG_PLUGINS="$enabled" \
+  -e KONG_PROXY_LISTEN=0.0.0.0:8000 \
+  -e KONG_ADMIN_LISTEN=0.0.0.0:8001 \
+  -v "$context/kong.json:/smoke/kong.json:ro" \
+  -p 127.0.0.1::8000 -p 127.0.0.1::8001 \
+  "$IMAGE" kong docker-start)
+proxy="http://$(docker port "$container" 8000/tcp | head -n 1)"
+admin="http://$(docker port "$container" 8001/tcp | head -n 1)"
+
+for _ in $(seq 60); do
+  curl -fs "$admin/status" >/dev/null 2>&1 && break
+  [[ "$(docker inspect -f '{{.State.Running}}' "$container")" == true ]] || { docker logs "$container" >&2; fail "Kong exited"; }
+  sleep 1
+done
+curl -fs "$admin/status" >/dev/null || { docker logs "$container" >&2; fail "Kong did not become ready"; }
+log "Kong started with KONG_PLUGINS=$enabled"
+
+failures=0
+for name in "${plugins[@]}"; do
+  curl -fs "$admin/plugins/enabled" | jq -e --arg n "$name" '.enabled_plugins | index($n)' >/dev/null \
+    || { log "FAIL: $name is not in /plugins/enabled"; failures=$((failures + 1)); continue; }
+  want=$(jq -r '.expect_status' "$SMOKE_DIR/cases/$name.json")
+  got=$(curl -s -o /dev/null -w '%{http_code}' "$proxy/smoke/$name")
+  if [[ "$got" == "$want" ]]; then
+    log "ok   $name: GET /smoke/$name -> $got"
+  else
+    log "FAIL $name: GET /smoke/$name -> $got, want $want"
+    failures=$((failures + 1))
+  fi
+done
+
+if docker logs "$container" 2>&1 | grep -E '\[(error|crit|alert|emerg)\]' >&2; then
+  fail "Kong logged errors"
+fi
+[[ $failures -eq 0 ]] || fail "$failures plugin(s) failed"
+log "passed: ${#plugins[@]} plugin(s) on veecode/kong:$APIP_VERSION"

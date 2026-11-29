@@ -1,0 +1,15 @@
+# Bundle smoke test of the working copy (apip-plugins-scm-1.rockspec) on the
+# APIP version in tools/apip-version. See tools/smoke/README.md.
+name: Bundle smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request: {}
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: tools/smoke/bundle-smoke

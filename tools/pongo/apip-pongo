@@ -4,12 +4,13 @@
 
 set -euo pipefail
 
-APIP_VERSION="${APIP_VERSION:-3.10.0-veecode.12}"
+ADAPTER_DIR=$(cd "$(dirname "$(realpath "$0")")" && pwd)
+
+APIP_VERSION="${APIP_VERSION:-$(cat "$ADAPTER_DIR/../apip-version")}"
 PONGO_COMMIT="19b7101a8de8af49559cf75fb50c4e56c98c22e2" # Pongo 2.30.0
 KONG_REPO="https://github.com/veecode-gateway/kong.git"
 PONGO_REPO="https://github.com/Kong/kong-pongo.git"
 
-ADAPTER_DIR=$(cd "$(dirname "$(realpath "$0")")" && pwd)
 CACHE_DIR="$ADAPTER_DIR/.cache"
 PONGO_DIR="$CACHE_DIR/kong-pongo-$PONGO_COMMIT"
 KONG_UPSTREAM_VERSION="${APIP_VERSION%%-*}"

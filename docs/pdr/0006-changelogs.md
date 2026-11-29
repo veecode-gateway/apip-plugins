@@ -1,6 +1,6 @@
 # PDR-0006: Changelogs
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-29)
 - **Date:** 2026-11-29
 - **Deciders:** VeeCode APIP team
 

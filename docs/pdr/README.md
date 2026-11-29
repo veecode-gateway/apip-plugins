@@ -6,9 +6,9 @@ apip-parent's architecture decisions are ADRs and live in [apip-parent `docs/adr
 
 | PDR | Title | Status |
 | --- | --- | --- |
-| [0001](0001-plugin-decision-records.md) | Plugin Decision Records | Proposed |
-| [0002](0002-naming-and-versioning.md) | Naming and Versioning | Proposed |
-| [0003](0003-workspace-and-plugin-repos.md) | Workspace and Plugin Repos | Proposed |
-| [0004](0004-bundle-and-publishing.md) | Bundle and Publishing | Proposed |
-| [0005](0005-plugin-testing.md) | Plugin Testing | Proposed |
-| [0006](0006-changelogs.md) | Changelogs | Proposed |
+| [0001](0001-plugin-decision-records.md) | Plugin Decision Records | Accepted |
+| [0002](0002-naming-and-versioning.md) | Naming and Versioning | Accepted |
+| [0003](0003-workspace-and-plugin-repos.md) | Workspace and Plugin Repos | Accepted |
+| [0004](0004-bundle-and-publishing.md) | Bundle and Publishing | Accepted |
+| [0005](0005-plugin-testing.md) | Plugin Testing | Accepted |
+| [0006](0006-changelogs.md) | Changelogs | Accepted |

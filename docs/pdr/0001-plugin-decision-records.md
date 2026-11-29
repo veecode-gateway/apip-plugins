@@ -1,6 +1,6 @@
 # PDR-0001: Plugin Decision Records
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-29)
 - **Date:** 2026-11-29
 - **Deciders:** VeeCode APIP team
 

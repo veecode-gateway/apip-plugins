@@ -2,6 +2,10 @@
 
 Each entry is a release of the `apip-plugins` meta-rock: the plugin rocks that changed and the APIP image versions the set was tested against.
 
+## Withdrawn versions
+
+- 2026-11-29: `0.0.0-1` and `0.1.0-1` deleted from luarocks.org by hand, because they installed this repo's files into APIP images (see `0.1.1`). Their tags and GitHub releases stay. They were deleted while docker-kong still pinned `0.1.0-1`, before PDR-0004 decision 8 allows; image builds fail until that pin moves to `0.1.1-1`.
+
 ## 0.1.1
 
 Tested on APIP 3.10.0-veecode.12. Same set as `0.1.0`; use this version instead of `0.1.0`.

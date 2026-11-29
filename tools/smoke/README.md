@@ -7,7 +7,7 @@ Level 3 of [PDR-0005](../../docs/pdr/0005-plugin-testing.md): installs a candida
 ```bash
 tools/smoke/bundle-smoke                                         # apip-plugins-scm-1.rockspec
 tools/smoke/bundle-smoke rockspecs/apip-plugins-0.1.0-1.rockspec # a release rockspec
-tools/smoke/bundle-smoke 0.1.0                                   # a published version
+tools/smoke/bundle-smoke 0.1.1                                   # a published version
 APIP_VERSION=3.10.0-veecode.13 tools/smoke/bundle-smoke          # a candidate APIP image
 ```
 

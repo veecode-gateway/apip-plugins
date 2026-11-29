@@ -1,6 +1,6 @@
 # PDR-0004: Bundle and Publishing
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-29)
 - **Date:** 2026-11-29
 - **Deciders:** VeeCode APIP team
 

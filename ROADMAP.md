@@ -73,10 +73,10 @@ No APIP release ships the set before these criteria are met.
 - [x] Stop the meta-rock from installing this repo's files: `0.0.0-1` and `0.1.0-1` install `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `LICENSE` (and `CLAUDE.md` in `0.1.0-1`) as rock docs into both images. Fixed in the rockspec (`source.dir = "apip-plugins/rock"`) and guarded by the bundle smoke test.
 - [x] Release `apip-plugins` `0.1.1` (same set) with that fix ([luarocks.org](https://luarocks.org/modules/veecode/apip-plugins), [release](https://github.com/veecode-gateway/apip-plugins/releases/tag/v0.1.1), 2026-11-29). A fresh install of `0.1.1-1` adds only its rockspec and `rock_manifest`.
 - [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` from `0.1.0-1` to `0.1.1-1` (an apip-parent session).
-- [ ] Decide whether to withdraw `0.0.0-1` and `0.1.0-1` from luarocks.org ([PDR-0004](docs/pdr/0004-bundle-and-publishing.md) decision 8), only after the pin moves.
+- [x] Decide whether to withdraw `0.0.0-1` and `0.1.0-1` from luarocks.org ([PDR-0004](docs/pdr/0004-bundle-and-publishing.md) decision 8): both deleted 2026-11-29, before the pin moved, so APIP image builds fail until it does.
 - [x] PDR-0004: exact pins with a revision; no revision bumps for the meta-rock; when a published version may be withdrawn.
 - [x] Bundle smoke guards compare without `diff` (the image has none), and install candidates through a real git fetch.
-- [ ] Approve the six PDRs.
+- [x] Approve the six PDRs: all Accepted 2026-11-29; PDR-0005's stopgap decision (plain Pongo on Kong 3.9) removed.
 
 ### Phase 2: remaining plugins
 

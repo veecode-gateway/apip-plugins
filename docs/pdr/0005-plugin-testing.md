@@ -1,6 +1,6 @@
 # PDR-0005: Plugin Testing
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-29)
 - **Date:** 2026-11-29
 - **Deciders:** VeeCode APIP team
 
@@ -35,19 +35,18 @@ Both are built to be overridden. `PONGO_DOCKER_FILE` selects another Dockerfile,
    | Bundle smoke | This repo | Install the candidate `apip-plugins` rockspec on `veecode/kong` the way the APIP build does, start Kong with every plugin in the set enabled, send one request per plugin | Every bundle release ([PDR-0004](0004-bundle-and-publishing.md)) |
 
 3. **APIP upgrades:** when an APIP release changes Kong or its Lua dependencies, the adapter is moved to the candidate image, and every plugin in the current set plus the bundle smoke is re-run before that APIP release ships.
-4. **Until the adapter works,** plugin tests may run on plain Pongo with `KONG_VERSION=3.9.x` (official Kong image). Those results catch logic bugs but do not count as a gate for publishing a rock.
 
 ## Consequences
 
 - The development loop is `pongo run` in a plugin repo: minutes, not an APIP build.
 - Plugins are tested on the Kong and libraries users actually run.
 - We maintain a small adapter, and must re-check it when Pongo changes. Pinning Pongo makes that a deliberate step.
-- **Risk:** Pongo's test image builds Kong's dev rocks with `make dependencies`, which needs a C toolchain, OpenSSL headers and a Rust toolchain (`lua-reqwest`). If RHEL 10 UBI repositories lack a needed package, the adapter's Dockerfile has to install it another way. The pilot ([ROADMAP](../../ROADMAP.md)) finds out.
+- Pongo's test image builds Kong's dev rocks with `make dependencies`, which needs a C toolchain, OpenSSL headers and a Rust toolchain (`lua-reqwest`). The mtls-auth pilot found every package in the RHEL 10 UBI repositories; the test image builds in about two minutes in CI, so no prebuilt image is needed yet.
 
 ## Alternatives Considered
 
 - **Test through an APIP image build.** Slow, and couples plugin work to apip-parent. Rejected.
-- **Plain Pongo on upstream Kong 3.9.** No setup, but not the Kong we ship; misses library differences. Kept only as the stopgap in decision 4.
+- **Plain Pongo on upstream Kong 3.9.** No setup, but not the Kong we ship; misses library differences. Rejected.
 - **Our own test harness without Pongo.** Reimplements what Pongo does (test image, dependencies, `spec.helpers` wiring) and leaves Kong's documented workflow. Rejected.
 - **Fork Pongo.** Heavier to keep current than an adapter on a pinned commit. Revisit if the adapter grows large.
 

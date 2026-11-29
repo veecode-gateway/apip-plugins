@@ -15,10 +15,13 @@ Needs Docker, Bash 4+, `curl` and `jq`. The APIP version comes from [`tools/apip
 
 ## What it checks
 
-1. **Install** (`Dockerfile`, `install-bundle.sh`): a builder stage on `veecode/kong` adds `git` and `unzip` and installs the bundle with luarocks into Kong's own tree; a clean stage copies the Lua tree and luarocks metadata into a fresh `veecode/kong`. The build fails when:
+1. **Install** (`Dockerfile`, `install-bundle.sh`): a builder stage on `veecode/kong` adds `git` and `unzip` and installs the bundle with luarocks into Kong's own tree; a clean stage copies the Lua tree and luarocks metadata into a fresh `veecode/kong`. A candidate rockspec is installed with `luarocks build` from a local git repo made of the working tree (tracked and new files), so luarocks fetches and lays out the source as it does for a published rock. The build fails when:
    - the install does not finish (unreachable server, missing version);
    - a rock that Kong ships is replaced or gets a second version;
+   - the `apip-plugins` rock installs any file besides its rockspec (for example this repo's Markdown files as docs);
    - an `apip-plugin-<name>` rock installs modules outside `kong.plugins.<name>.*`.
+
+   The guards compare with bash and `comm`, never `diff`: `veecode/kong` has no `diff`, and a guard built on `diff … || true` passes silently without it.
 2. **Run** (`bundle-smoke`): Kong starts DB-less with `KONG_PLUGINS=bundled,<every plugin in the set>` and one route per plugin, `/smoke/<name>`. Each plugin must be in `/plugins/enabled` and answer the status its case file expects, and Kong must log no errors.
 
 ## Cases

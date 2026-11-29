@@ -28,7 +28,7 @@ So `kong-plugin-` is a convention, not a requirement.
    - Rock version: `1.4.0.1-1`. The revision after the dash goes up only for a rockspec-only fix that reuses the same tag (`1.4.0.1-2`).
    - `handler.lua` `VERSION`: upstream's `x.y.z` (`1.4.0`), because Kong loads nothing else. The Admin API therefore shows the upstream version; `luarocks list` shows the full one.
    - When we rebase on a new upstream version, the fourth part restarts at 1 (`1.5.0.1`).
-5. **Bundle versions:** the `apip-plugins` meta-rock uses semver `X.Y.Z`, rock revision `-1`, tag `vX.Y.Z`.
+5. **Bundle versions:** the `apip-plugins` meta-rock uses semver `X.Y.Z`, rock revision always `-1`, tag `vX.Y.Z`. It never gets a revision bump: any change is a new `X.Y.Z` ([PDR-0004](0004-bundle-and-publishing.md)).
    - **Major:** a plugin is removed, or a plugin's configuration changes incompatibly (both break users who enabled it).
    - **Minor:** a plugin is added, or a plugin gains features.
    - **Patch:** fixes and library bumps.

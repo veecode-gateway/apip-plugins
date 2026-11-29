@@ -10,13 +10,14 @@
 
 ## Decision
 
-1. **The bundle is a meta-rock.** `apip-plugins` contains no code. Its rockspec lists, with `==`, the exact version of every plugin rock in the set, one per line with a comment on why it is there. Library dependencies are not listed in it; each plugin rockspec pins its own.
+1. **The bundle is a meta-rock.** `apip-plugins` contains no code. Its rockspec lists the exact rock version of every plugin in the set, revision included (`"apip-plugin-mtls-auth == 1.0.0.1-1"`), one per line with a comment on why it is there. Library dependencies are not listed in it; each plugin rockspec pins its own.
    - [`apip-plugins-scm-1.rockspec`](../../apip-plugins-scm-1.rockspec) is the working copy.
    - A release copies it to `rockspecs/apip-plugins-X.Y.Z-1.rockspec` with `version = "X.Y.Z-1"` and `source.tag = "vX.Y.Z"`.
+   - The rock installs nothing but its rockspec. luarocks installs as docs every `README*`, `LICENSE*`, `COPYING*` and `*.md` file in the build directory (`install_default_docs` in `luarocks/build.lua`), so `source.dir` is `apip-plugins/rock`, a directory that holds none. Versions `0.0.0-1` and `0.1.0-1` lacked this and installed this repo's Markdown files and `LICENSE` into the image. The bundle smoke test fails if the rock installs anything else.
 2. **Rules for a rock in the set.** Every plugin rock must:
    - be pure Lua (`builtin` build type, no compiler);
    - install modules under `kong.plugins.<name>.*` only ([PDR-0002](0002-naming-and-versioning.md));
-   - pin dependencies with `==`, and only to libraries that do not replace a rock Kong already ships. The APIP build fails if installing the set adds or changes a rock that was already installed;
+   - pin every dependency to an exact rock version with its revision (`"lua-resty-jwt == 0.2.3-0"`), and only to libraries that do not replace a rock Kong already ships. The APIP build fails if installing the set adds or changes a rock that was already installed, and apip-parent's SBOM generator fails on any looser pin (ADR-0011 decision 6), because only an exact pin tells it what the build installs;
    - not bring library modules whose names clash with modules already in the APIP image;
    - pass its tests on the APIP version the set targets ([PDR-0005](0005-plugin-testing.md)).
 3. **Plugins are opt-in.** Nothing is added to Kong's `bundled` list; operators enable each plugin with `KONG_PLUGINS=bundled,<name>,…`.
@@ -34,6 +35,8 @@
    4. Add the `CHANGELOG.md` entry ([PDR-0006](0006-changelogs.md)) and commit.
    5. Tag `vX.Y.Z` and push the tag; the [Release](../../.github/workflows/release.yml) workflow publishes it.
    6. apip-parent picks up the new version in its next release plan.
+7. **The meta-rock never gets a new revision.** apip-parent pins the full rock version (`0.1.0-1`, ADR-0011 decision 3), and a new revision of the same version could change the pins under it. Any change to the bundle, including a rockspec-only fix, is a new `X.Y.Z` with revision `-1`.
+8. **Published versions stay published.** A broken or superseded version is fixed by a newer one and marked in `CHANGELOG.md`; it is not deleted. A version may be withdrawn from luarocks.org only when installing it does harm (a security hole, a leaked secret, or an install that breaks the image), and only after no APIP release or apip-parent pin uses it, since a build that pins a deleted version fails. Withdrawal is done by hand on luarocks.org by a `veecode` account holder, and recorded in `CHANGELOG.md`. Its tag and GitHub release stay (decision 5).
 
 ## Consequences
 

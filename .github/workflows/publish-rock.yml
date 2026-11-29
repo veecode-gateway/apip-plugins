@@ -35,12 +35,12 @@ jobs:
     env:
       LUAROCKS_USER: veecode
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Install Lua 5.1 and luarocks
+      - name: Install Lua 5.1, luarocks and a JSON library (luarocks upload needs one)
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends lua5.1 luarocks
+          sudo apt-get install -y -q --no-install-recommends lua5.1 luarocks lua-dkjson
 
       - name: Find and check the rockspec
         id: spec

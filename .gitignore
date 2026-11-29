@@ -1,0 +1,5 @@
+# Plugin repos, each its own git repo (PDR-0003)
+/plugins/
+
+# Build output
+*.src.rock

@@ -26,7 +26,7 @@ One plugin goes through the whole path first: fork → rock on luarocks.org → 
 ### Phase 0: repo setup
 
 - [x] luarocks.org account [`veecode`](https://luarocks.org/modules/veecode); its API key is the `veecode-gateway` org secret `LUAROCKS_API_KEY`.
-- [x] Reusable publish workflow, [`publish-rock.yml`](.github/workflows/publish-rock.yml) (see [README](README.md#publishing)).
+- [x] Reusable publish workflow, [`publish-rock.yml`](.github/workflows/publish-rock.yml) ([PDR-0004](docs/pdr/0004-bundle-and-publishing.md)).
 - [x] Publish `apip-plugins` `0.0.0` (empty set): reserves the name and is the workflow's first real run ([luarocks.org](https://luarocks.org/modules/veecode/apip-plugins), 2026-11-29).
 - [ ] Add a tag-protection ruleset in `veecode-gateway` for `v*` tags on this repo.
 
@@ -34,16 +34,34 @@ One plugin goes through the whole path first: fork → rock on luarocks.org → 
 
 **Why mtls-auth:** it is the smallest candidate, our fork is 3 ahead and 0 behind upstream, it is pure Lua with no library dependencies, and it fills a real gap (mTLS client auth is Enterprise-only in Kong). It exercises every step of the path except library pinning, which `oidc` tests in phase 2.
 
-- [ ] Transfer `kong-plugin-mtls-auth` from `veecode-platform` to `veecode-gateway`; extend the `v*` tag protection to it; set up the fork branch model (see [README](README.md#forks)).
-- [ ] Do the mtls-auth [before-inclusion](#mtls-auth) items.
-- [ ] Add the publish caller to the fork; tag `v1.0.0.1` to publish `apip-plugin-mtls-auth` `1.0.0.1-1`.
-- [ ] Build the set check: on the current `veecode/kong` image, install the candidate rockspec the way the APIP build will, start Kong with every plugin in the set enabled, and smoke-test each one.
+All of phase 1 except its last step runs in sessions started in apip-plugins ([PDR-0003](docs/pdr/0003-workspace-and-plugin-repos.md)).
+
+#### 1a. Groundwork
+
+- [x] Write the plugin standards as PDRs ([PDR-0001](docs/pdr/0001-plugin-decision-records.md) to [PDR-0006](docs/pdr/0006-changelogs.md)) and this repo's [CLAUDE.md](CLAUDE.md).
+- [x] Trim apip-parent's [ADR-0011](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0011-apip-plugins-luarocks-distribution.md) to the bundle contract; the details now live in the PDRs.
+- [ ] Build the Pongo adapter in `tools/pongo/` ([PDR-0005](docs/pdr/0005-plugin-testing.md)): pinned Pongo, a Kong `3.10.0` version entry from our kong fork, a RHEL Dockerfile. Prove it with Kong's template plugin ([`Kong/kong-plugin`](https://github.com/Kong/kong-plugin)) on `veecode/kong:3.10.0-veecode.12` before using it on mtls-auth.
+
+#### 1b. The plugin
+
+- [ ] Transfer `kong-plugin-mtls-auth` from `veecode-platform` to `veecode-gateway` and rename it `apip-plugin-mtls-auth` ([PDR-0002](docs/pdr/0002-naming-and-versioning.md)); add the `v*` tag protection; set up the `veecode` branch; clone it into `plugins/`.
+- [ ] Bring the repo to the standard shape ([PDR-0003](docs/pdr/0003-workspace-and-plugin-repos.md)): `apip-plugin-mtls-auth-1.0.0.1-1.rockspec`, handler `VERSION = "1.0.0.1"`, `.pongo/pongorc`, `test.yml`, `release.yml`, `CHANGELOG.md`.
+- [ ] Do the mtls-auth [before-inclusion](#mtls-auth) items, with specs run through the adapter, locally and in `test.yml`.
+- [ ] Tag `v1.0.0.1`: publishes `apip-plugin-mtls-auth` `1.0.0.1-1`.
+
+#### 1c. The bundle
+
+- [ ] Build the bundle smoke test ([PDR-0005](docs/pdr/0005-plugin-testing.md) level 3).
 - [ ] Release `apip-plugins` `0.1.0` with mtls-auth as the only plugin.
-- [ ] In apip-parent, on a branch, prototype the [ADR-0011](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0011-apip-plugins-luarocks-distribution.md) decision 8 work against `0.1.0`: the docker-kong builder stage, the install guards, and the SBOM change. Build both image variants locally and run the image smoke with `KONG_PLUGINS=bundled,mtls-auth`.
-- [ ] Feed what the pilot changed back into ADR-0011 and the [README](README.md), then ask for the ADR's approval.
+
+#### 1d. apip-parent (its own session, in apip-parent)
+
+- [ ] On a branch, prototype the ADR-0011 follow-ups against `0.1.0`: the docker-kong builder stage, the install guards, and the SBOM change. Build both image variants locally and run the image smoke with `KONG_PLUGINS=bundled,mtls-auth`.
+- [ ] Update the PDRs and ADR-0011 with what the pilot taught, then ask for their approval.
 
 **Exit criteria:**
 
+- mtls-auth's specs pass through the adapter, in CI, on the current `veecode/kong`.
 - Both the regular and the distroless image, built from the single `apip-plugins` pin, load `mtls-auth`.
 - The install guards pass, and fail when a rock tries to replace one Kong ships.
 - The SBOM lists the plugin rock.
@@ -59,7 +77,7 @@ Starts only after the pilot. Each plugin follows the same path, in this order:
 3. [`oidc-acl`](#oidc-acl): depends on the `oidc` patch.
 4. The optional ones, [`kong-spec-expose`](#kong-spec-expose) and [`late-file-log`](#late-file-log), only if a user needs them.
 
-Transfer each fork from `veecode-platform` (`kong-plugin-mtls-acl`, `kong-plugin-oidc-acl`, `kong-plugin-late-file-log`) when its turn comes. `kong-rhsso` stays where it is (not planned).
+Transfer each fork from `veecode-platform` (`kong-plugin-mtls-acl`, `kong-plugin-oidc-acl`, `kong-plugin-late-file-log`) when its turn comes, renamed to `apip-plugin-<name>`; new forks (`oidc`, `kong-spec-expose`) are created with that name. `kong-rhsso` stays where it is (not planned).
 
 ## Plugins
 

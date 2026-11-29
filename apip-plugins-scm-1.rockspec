@@ -6,7 +6,7 @@
 --
 -- This scm rockspec is the working copy. A release copies it to
 -- rockspecs/apip-plugins-X.Y.Z-1.rockspec with a fixed version and git tag,
--- then publishes that file. See README.md.
+-- then publishes that file. See docs/pdr/0004-bundle-and-publishing.md.
 
 rockspec_format = "3.0"
 package = "apip-plugins"

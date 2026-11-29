@@ -2,7 +2,19 @@
 
 Each entry is a release of the `apip-plugins` meta-rock: the plugin rocks that changed and the APIP image versions the set was tested against.
 
-## Unreleased
+## 0.1.0
+
+Tested on APIP 3.10.0-veecode.12. First set with a plugin; the pilot of the plugin path (ROADMAP phase 1).
+
+- `apip-plugin-mtls-auth` added at `1.0.0.1-1`: mTLS client authentication, Enterprise-only in Kong; fixes a 500 when a certificate lacks a configured field ([changelog](https://github.com/veecode-gateway/apip-plugin-mtls-auth/blob/v1.0.0.1/CHANGELOG.md)).
+
+Also in this release:
+
+- Pongo adapter (`tools/pongo/`) and reusable `test-plugin.yml`: plugin specs run against `veecode/kong`.
+- Bundle smoke test (`tools/smoke/`), run by `smoke.yml` and before every publish.
+- PDR-0002: the handler `VERSION` stays upstream's `x.y.z`. PDR-0003: forks carry our code on `main` and track upstream as a remote.
+
+Earlier repo setup, before 0.1.0:
 
 - Repo set up: contract (README), meta-rockspec with an empty set, candidate roadmap.
 - Reusable `publish-rock.yml` workflow publishes rocks to luarocks.org (account `veecode`) and attaches them to GitHub releases; `release.yml` runs it for this repo's tags.

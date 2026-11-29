@@ -26,8 +26,8 @@ description = {
 dependencies = {
   "lua >= 5.1",
   -- One line per plugin rock, exact version, with a comment on why it is in
-  -- the set or pinned there. Example:
-  -- "apip-plugin-mtls-auth == 1.0.0.1-1",  -- mTLS client auth (Enterprise-only in Kong)
+  -- the set or pinned there.
+  "apip-plugin-mtls-auth == 1.0.0.1-1",  -- mTLS client auth (Enterprise-only in Kong)
 }
 
 build = {

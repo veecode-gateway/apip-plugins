@@ -3,3 +3,6 @@
 
 # Build output
 *.src.rock
+
+# Pongo adapter cache (pinned Pongo checkout, Kong version entry)
+/tools/pongo/.cache/

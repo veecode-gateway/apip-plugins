@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Runs Pongo against veecode/kong (PDR-0005). Drop-in for `pongo`: run it from
+# a plugin repo with the same arguments, e.g. `../../tools/pongo/apip-pongo run`.
+
+set -euo pipefail
+
+APIP_VERSION="${APIP_VERSION:-3.10.0-veecode.12}"
+PONGO_COMMIT="19b7101a8de8af49559cf75fb50c4e56c98c22e2" # Pongo 2.30.0
+KONG_REPO="https://github.com/veecode-gateway/kong.git"
+PONGO_REPO="https://github.com/Kong/kong-pongo.git"
+
+ADAPTER_DIR=$(cd "$(dirname "$(realpath "$0")")" && pwd)
+CACHE_DIR="$ADAPTER_DIR/.cache"
+PONGO_DIR="$CACHE_DIR/kong-pongo-$PONGO_COMMIT"
+KONG_UPSTREAM_VERSION="${APIP_VERSION%%-*}"
+VERSION_ENTRY="$PONGO_DIR/kong-versions/$KONG_UPSTREAM_VERSION"
+
+log() { echo "apip-pongo: $*" >&2; }
+
+fetch_pongo() {
+  [[ -x "$PONGO_DIR/pongo.sh" ]] && return
+  log "fetching Pongo $PONGO_COMMIT"
+  local tmp="$PONGO_DIR.tmp"
+  rm -rf "$tmp"
+  git init -q "$tmp"
+  git -C "$tmp" fetch -q --depth 1 "$PONGO_REPO" "$PONGO_COMMIT"
+  git -C "$tmp" checkout -q FETCH_HEAD
+  mv "$tmp" "$PONGO_DIR"
+}
+
+# Pongo takes Kong's test files from kong-versions/<version>/kong; ours come
+# from the kong fork at the tag the image was built from.
+add_version_entry() {
+  local stamp="$VERSION_ENTRY/.apip-version"
+  if [[ "$(cat "$stamp" 2>/dev/null)" != "$APIP_VERSION" ]]; then
+    log "adding Kong $KONG_UPSTREAM_VERSION test files from kong tag v$APIP_VERSION"
+    local tmp="$CACHE_DIR/kong-v$APIP_VERSION"
+    rm -rf "$tmp" "$VERSION_ENTRY"
+    git clone -q --depth 1 --branch "v$APIP_VERSION" --filter=blob:none --sparse "$KONG_REPO" "$tmp"
+    git -C "$tmp" sparse-checkout set bin spec
+    mkdir -p "$VERSION_ENTRY/kong"
+    cp -R "$tmp/bin" "$tmp/spec" "$tmp/Makefile" "$VERSION_ENTRY/kong/"
+    rm -rf "$tmp"
+    echo "$APIP_VERSION" >"$stamp"
+  fi
+
+  local versions="$PONGO_DIR/assets/kong_CE_versions.ver"
+  grep -qx "$KONG_UPSTREAM_VERSION" "$versions" || echo "$KONG_UPSTREAM_VERSION" >>"$versions"
+}
+
+# Pongo names the test image after the upstream Kong version only, so it would
+# reuse a test image built from an older APIP release; drop it when stale.
+drop_stale_test_image() {
+  local pongo_version image built_from
+  pongo_version=$(sed -nE 's/^ *PONGO_VERSION=([0-9.]+)$/\1/p' "$PONGO_DIR/pongo.sh" | head -n 1)
+  image="kong-pongo-$pongo_version:$KONG_UPSTREAM_VERSION"
+  built_from=$(docker image inspect --format '{{ index .Config.Labels "apip.version" }}' "$image" 2>/dev/null) || return 0
+  if [[ "$built_from" != "$APIP_VERSION" ]]; then
+    log "removing test image $image (built from '${built_from:-unknown}', want $APIP_VERSION)"
+    docker image rm "$image" >/dev/null
+  fi
+}
+
+mkdir -p "$CACHE_DIR"
+fetch_pongo
+add_version_entry
+drop_stale_test_image
+
+export KONG_IMAGE="veecode/kong:$APIP_VERSION"
+export PONGO_DOCKER_FILE="$ADAPTER_DIR/Dockerfile.rhel"
+export DOCKER_BUILD_EXTRA_ARGS="${DOCKER_BUILD_EXTRA_ARGS:-} --label apip.version=$APIP_VERSION"
+
+exec "$PONGO_DIR/pongo.sh" "$@"

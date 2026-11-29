@@ -40,7 +40,7 @@ All of phase 1 except its last step runs in sessions started in apip-plugins ([P
 
 - [x] Write the plugin standards as PDRs ([PDR-0001](docs/pdr/0001-plugin-decision-records.md) to [PDR-0006](docs/pdr/0006-changelogs.md)) and this repo's [CLAUDE.md](CLAUDE.md).
 - [x] Trim apip-parent's [ADR-0011](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0011-apip-plugins-luarocks-distribution.md) to the bundle contract; the details now live in the PDRs.
-- [ ] Build the Pongo adapter in `tools/pongo/` ([PDR-0005](docs/pdr/0005-plugin-testing.md)): pinned Pongo, a Kong `3.10.0` version entry from our kong fork, a RHEL Dockerfile. Prove it with Kong's template plugin ([`Kong/kong-plugin`](https://github.com/Kong/kong-plugin)) on `veecode/kong:3.10.0-veecode.12` before using it on mtls-auth.
+- [x] Build the Pongo adapter in `tools/pongo/` ([PDR-0005](docs/pdr/0005-plugin-testing.md)): pinned Pongo, a Kong `3.10.0` version entry from our kong fork, a RHEL Dockerfile. Prove it with Kong's template plugin ([`Kong/kong-plugin`](https://github.com/Kong/kong-plugin)) on `veecode/kong:3.10.0-veecode.12` before using it on mtls-auth. Done 2026-11-29: lint clean, 8/8 specs pass (`postgres` and `off`).
 
 #### 1b. The plugin
 

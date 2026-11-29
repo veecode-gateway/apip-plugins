@@ -1,0 +1,130 @@
+# Reusable workflow: publish the rock for the pushed vX.Y.Z tag.
+#
+# Called on a tag push by this repo (the apip-plugins meta-rock) and by every
+# plugin fork. It finds the one rockspec whose version matches the tag, checks
+# it, uploads it to luarocks.org under the "veecode" account, and attaches the
+# same .src.rock to the GitHub release. Re-running is safe: a version already
+# on luarocks.org is not uploaded again; its published .src.rock is attached.
+#
+# Caller:
+#
+#   on:
+#     push:
+#       tags: ["v*"]
+#   jobs:
+#     publish:
+#       permissions:
+#         contents: write
+#       uses: veecode-gateway/apip-plugins/.github/workflows/publish-rock.yml@main
+#       secrets:
+#         LUAROCKS_API_KEY: ${{ secrets.LUAROCKS_API_KEY }}
+
+name: Publish rock
+
+on:
+  workflow_call:
+    secrets:
+      LUAROCKS_API_KEY:
+        required: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      LUAROCKS_USER: veecode
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lua 5.1 and luarocks
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends lua5.1 luarocks
+
+      - name: Find and check the rockspec
+        id: spec
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_TYPE" != tag || ! "$tag" =~ ^v[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error::Run on a vX.Y.Z tag (got $GITHUB_REF_TYPE '$tag')"
+            exit 1
+          fi
+          version="${tag#v}"
+          vre="${version//./\\.}"
+
+          mapfile -t specs < <(git ls-files '*.rockspec' | grep -E -- "-${vre}-[0-9]+\.rockspec$" || true)
+          if [[ ${#specs[@]} -ne 1 ]]; then
+            echo "::error::Expected exactly one rockspec for version $version, found ${#specs[@]}: ${specs[*]:-none}"
+            exit 1
+          fi
+          spec="${specs[0]}"
+
+          info=$(lua5.1 - "$spec" <<'LUA'
+          local env, chunk = {}, nil
+          if setfenv then
+            chunk = assert(loadfile(arg[1]))
+            setfenv(chunk, env)
+          else
+            chunk = assert(loadfile(arg[1], "t", env))
+          end
+          chunk()
+          print(env.package or "-", env.version or "-", (env.source or {}).tag or "-")
+          LUA
+          )
+          read -r pkg ver srctag <<<"$info"
+
+          fail=0
+          if [[ "$pkg" != apip-plugins && ! "$pkg" =~ ^apip-plugin-[a-z0-9-]+$ ]]; then
+            echo "::error file=$spec::package '$pkg' is not apip-plugins or apip-plugin-<name>"; fail=1
+          fi
+          if [[ ! "$ver" =~ ^${vre}-[0-9]+$ ]]; then
+            echo "::error file=$spec::version '$ver' does not match tag $tag"; fail=1
+          fi
+          if [[ "$srctag" != "$tag" ]]; then
+            echo "::error file=$spec::source.tag '$srctag' is not $tag"; fail=1
+          fi
+          if [[ "$(basename "$spec")" != "$pkg-$ver.rockspec" ]]; then
+            echo "::error file=$spec::file name is not $pkg-$ver.rockspec"; fail=1
+          fi
+          [[ $fail -eq 0 ]] || exit 1
+
+          {
+            echo "spec=$spec"
+            echo "rock=$pkg-$ver.src.rock"
+            echo "name=$pkg-$ver"
+          } >>"$GITHUB_OUTPUT"
+          echo "Publishing $pkg $ver from $spec"
+
+      - name: Lint
+        run: luarocks lint "${{ steps.spec.outputs.spec }}"
+
+      - name: Upload to luarocks.org
+        env:
+          LUAROCKS_API_KEY: ${{ secrets.LUAROCKS_API_KEY }}
+          SPEC: ${{ steps.spec.outputs.spec }}
+          ROCK: ${{ steps.spec.outputs.rock }}
+          NAME: ${{ steps.spec.outputs.name }}
+        run: |
+          set -euo pipefail
+          base="https://luarocks.org/manifests/$LUAROCKS_USER"
+          if curl -fsI "$base/$NAME.rockspec" >/dev/null; then
+            echo "::notice::$NAME is already on luarocks.org; attaching the published .src.rock"
+            curl -fsSL -o "$ROCK" "$base/$ROCK"
+          else
+            luarocks pack "$SPEC"
+            luarocks upload --temp-key "$LUAROCKS_API_KEY" "$SPEC" "$ROCK"
+          fi
+          sha256sum "$ROCK"
+
+      - name: Attach to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROCK: ${{ steps.spec.outputs.rock }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          gh release view "$tag" >/dev/null 2>&1 \
+            || gh release create "$tag" --verify-tag --title "$tag" --generate-notes
+          gh release upload "$tag" "$ROCK" --clobber

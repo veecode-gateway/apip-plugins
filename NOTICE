@@ -6,7 +6,7 @@ images. It is part of the VeeCode APIP project:
 
     https://github.com/veecode-gateway/apip-parent
 
-It holds no plugin code. Each plugin and dependency listed in plugins.lock
+It holds no plugin code. Each plugin and dependency in the set
 lives in its own repository and keeps its own copyright and license notices.
 
 Kong Gateway is OSS published by Kong Inc.

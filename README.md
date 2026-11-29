@@ -58,7 +58,7 @@ Plugins we maintain live in their own repos in the [`veecode-gateway`](https://g
 - **Commits:** our patches use the `fix(apip):` / `feat(apip):` prefixes.
 - **Rock names:** `apip-plugin-<kong plugin name>` (for example `apip-plugin-oidc`). Upstream rock names are taken on luarocks.org; the Kong plugin name itself does not change.
 - **Versions:** the upstream version plus our release number as a fourth part. Upstream `1.4.0`, our first release: rock `1.4.0.1-1`, git tag `v1.4.0.1`. Upstreams without a usable version use the rockspec version (`1.0-5` becomes `1.0.5`).
-- **Releases:** each tag publishes the rock to luarocks.org and attaches the same `.src.rock` to the GitHub release as a mirror.
+- **Releases:** each `v*` tag publishes the rock to luarocks.org under the [`veecode`](https://luarocks.org/modules/veecode) account and attaches the same `.src.rock` to the GitHub release as a mirror (see [Publishing](#publishing)).
 - **Upstream first:** fixes are proposed upstream when upstream is alive.
 
 Third-party Lua **libraries** that are actively maintained (`lua-resty-openidc`, `lua-resty-jwt`) are **not forked**: plugin rockspecs pin their published upstream rocks. A library is forked only if its upstream goes inactive or disappears.
@@ -91,10 +91,42 @@ When an APIP release changes Kong's own Lua dependencies (for example `lua-resty
 2. Run the set checks against the target APIP image(s).
 3. Copy it to `rockspecs/apip-plugins-X.Y.Z-1.rockspec`, with `version = "X.Y.Z-1"` and `source.tag = "vX.Y.Z"`.
 4. Add a `CHANGELOG.md` entry: rocks changed, APIP versions tested. Commit.
-5. Tag `vX.Y.Z`, push the tag, and publish with `luarocks upload rockspecs/apip-plugins-X.Y.Z-1.rockspec`.
+5. Tag `vX.Y.Z` and push the tag. The [Release](.github/workflows/release.yml) workflow publishes the rock (see [Publishing](#publishing)).
 6. apip-parent picks up the new version in its next release plan.
 
 Bump **major** when a plugin is removed or a plugin's configuration changes incompatibly (both break users who enabled it), **minor** when a plugin is added, **patch** for fixes and library bumps.
+
+`0.0.0` is an empty set that only reserves the `apip-plugins` name on luarocks.org; apip-parent never pins it.
+
+## Publishing
+
+All rocks, the meta-rock and every plugin, are published under the luarocks.org account [`veecode`](https://luarocks.org/modules/veecode) by one reusable workflow, [`publish-rock.yml`](.github/workflows/publish-rock.yml). Its API key is the `veecode-gateway` org secret `LUAROCKS_API_KEY`; nobody uploads by hand.
+
+On a pushed `vX.Y.Z` tag the workflow:
+
+1. finds the single rockspec named `<package>-X.Y.Z-<rev>.rockspec`, and checks that its package is `apip-plugins` or `apip-plugin-<name>` and that its `source.tag` is the pushed tag;
+2. runs `luarocks lint`, then `luarocks pack` and `luarocks upload`;
+3. attaches the same `.src.rock` to the GitHub release for the tag, creating the release if needed.
+
+Re-running it is safe: a version already on luarocks.org is not uploaded again.
+
+A fork publishes by adding this caller, and needs access to the org secret:
+
+```yaml
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  publish:
+    permissions:
+      contents: write
+    uses: veecode-gateway/apip-plugins/.github/workflows/publish-rock.yml@main
+    secrets:
+      LUAROCKS_API_KEY: ${{ secrets.LUAROCKS_API_KEY }}
+```
 
 ## License
 

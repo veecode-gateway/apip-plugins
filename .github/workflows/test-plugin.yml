@@ -1,0 +1,51 @@
+# Reusable workflow: lint and test a plugin repo with Pongo against
+# veecode/kong, through the adapter in tools/pongo (PDR-0005).
+#
+# Caller:
+#
+#   on:
+#     push:
+#       branches: [veecode]
+#     pull_request: {}
+#   jobs:
+#     test:
+#       uses: veecode-gateway/apip-plugins/.github/workflows/test-plugin.yml@main
+
+name: Test plugin
+
+on:
+  workflow_call:
+    inputs:
+      apip_plugins_ref:
+        description: apip-plugins ref that provides the Pongo adapter
+        type: string
+        default: main
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      # Checked out side by side: the adapter must stay outside the plugin
+      # directory, which Pongo mounts and luacheck scans.
+      - uses: actions/checkout@v5
+        with:
+          path: plugin
+
+      - uses: actions/checkout@v5
+        with:
+          repository: veecode-gateway/apip-plugins
+          ref: ${{ inputs.apip_plugins_ref }}
+          path: apip-plugins
+
+      - name: Lint
+        working-directory: plugin
+        run: ../apip-plugins/tools/pongo/apip-pongo lint
+
+      - name: Test
+        working-directory: plugin
+        run: ../apip-plugins/tools/pongo/apip-pongo run -- --Xoutput --color
+
+      - name: Stop Pongo
+        if: always()
+        working-directory: plugin
+        run: ../apip-plugins/tools/pongo/apip-pongo down

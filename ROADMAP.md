@@ -45,8 +45,8 @@ All of phase 1 except its last step runs in sessions started in apip-plugins ([P
 #### 1b. The plugin
 
 - [ ] Transfer `kong-plugin-mtls-auth` from `veecode-platform` to `veecode-gateway` and rename it `apip-plugin-mtls-auth` ([PDR-0002](docs/pdr/0002-naming-and-versioning.md)); add the `v*` tag protection; set up the `veecode` branch; clone it into `plugins/`.
-- [ ] Bring the repo to the standard shape ([PDR-0003](docs/pdr/0003-workspace-and-plugin-repos.md)): `apip-plugin-mtls-auth-1.0.0.1-1.rockspec`, handler `VERSION = "1.0.0.1"`, `.pongo/pongorc`, `test.yml`, `release.yml`, `CHANGELOG.md`.
-- [ ] Do the mtls-auth [before-inclusion](#mtls-auth) items, with specs run through the adapter, locally and in `test.yml`.
+- [ ] Bring the repo to the standard shape ([PDR-0003](docs/pdr/0003-workspace-and-plugin-repos.md)): `apip-plugin-mtls-auth-1.0.0.1-1.rockspec`, handler `VERSION = "1.0.0.1"`, `.pongo/pongorc`, `test.yml`, `release.yml`, `CHANGELOG.md`. Done locally on `veecode` (2026-11-29), not pushed. **Finding:** Kong refuses to load a plugin whose `VERSION` has four parts, and trims any suffix to `x.y.z`, so the handler keeps upstream's `1.0.0`; PDR-0002 needs amending.
+- [ ] Do the mtls-auth [before-inclusion](#mtls-auth) items, with specs run through the adapter, locally and in `test.yml`. Done locally: 16/16 specs pass; `test.yml` not run yet (needs the repo on GitHub).
 - [ ] Tag `v1.0.0.1`: publishes `apip-plugin-mtls-auth` `1.0.0.1-1`.
 
 #### 1c. The bundle
@@ -98,9 +98,9 @@ Authenticates clients by their TLS client certificate and forwards certificate d
 
 **Before inclusion:**
 
-- [ ] Re-check the priority together with `mtls-acl` (see below).
-- [ ] Remove dead code; add tests (valid cert, missing cert, invalid cert, headers set).
-- [ ] Document the nginx/Kong settings needed for client-certificate verification.
+- [x] Re-check the priority together with `mtls-acl` (see below): 1601 stays (after `cors` 2000 and `session` 1900, before `jwt` 1450 and every other bundled auth plugin); `mtls-acl` must go below it.
+- [x] Remove dead code; add tests (valid cert, missing cert, invalid cert, headers set). The tests found a 500 when a certificate lacks a configured field (e.g. no `O`); fixed by removing the header.
+- [x] Document the nginx/Kong settings needed for client-certificate verification (README: `optional` vs `on`, measured behaviour).
 - [ ] Rename the rock to `apip-plugin-mtls-auth`; publish `1.0.0.1-1` (tag `v1.0.0.1`).
 
 ### mtls-acl

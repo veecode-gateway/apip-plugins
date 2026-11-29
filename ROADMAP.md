@@ -44,7 +44,7 @@ All of phase 1 except its last step runs in sessions started in apip-plugins ([P
 
 #### 1b. The plugin
 
-- [ ] Transfer `kong-plugin-mtls-auth` from `veecode-platform` to `veecode-gateway` and rename it `apip-plugin-mtls-auth` ([PDR-0002](docs/pdr/0002-naming-and-versioning.md)); add the `v*` tag protection; set up the `veecode` branch; clone it into `plugins/`.
+- [ ] Transfer `kong-plugin-mtls-auth` from `veecode-platform` to `veecode-gateway` and rename it `apip-plugin-mtls-auth` ([PDR-0002](docs/pdr/0002-naming-and-versioning.md)); add the `v*` tag protection; set up the `veecode` branch; clone it into `plugins/`. Transferred, ruleset added, cloned, and the org secret `LUAROCKS_API_KEY` is visible to it (2026-11-29); `veecode` exists locally, not pushed.
 - [ ] Bring the repo to the standard shape ([PDR-0003](docs/pdr/0003-workspace-and-plugin-repos.md)): `apip-plugin-mtls-auth-1.0.0.1-1.rockspec`, handler `VERSION = "1.0.0.1"`, `.pongo/pongorc`, `test.yml`, `release.yml`, `CHANGELOG.md`. Done locally on `veecode` (2026-11-29), not pushed. **Finding:** Kong refuses to load a plugin whose `VERSION` has four parts, and trims any suffix to `x.y.z`, so the handler keeps upstream's `1.0.0`; PDR-0002 needs amending.
 - [ ] Do the mtls-auth [before-inclusion](#mtls-auth) items, with specs run through the adapter, locally and in `test.yml`. Done locally: 16/16 specs pass; `test.yml` not run yet (needs the repo on GitHub).
 - [ ] Tag `v1.0.0.1`: publishes `apip-plugin-mtls-auth` `1.0.0.1-1`.

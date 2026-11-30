@@ -21,7 +21,7 @@ luarocks install apip-plugins <version>
 Installing a plugin does not enable it. Operators enable each one explicitly:
 
 ```bash
-KONG_PLUGINS=bundled,mtls-auth
+KONG_PLUGINS=bundled,apip-mtls-auth,apip-mtls-acl
 ```
 
 ## Decisions
@@ -31,7 +31,7 @@ How plugins are named, developed, tested, published and recorded is decided in [
 | PDR | Decides |
 | --- | --- |
 | [0001](docs/pdr/0001-plugin-decision-records.md) | PDRs themselves, and the boundary with apip-parent's ADRs |
-| [0002](docs/pdr/0002-naming-and-versioning.md) | `apip-plugin-<name>` rocks and repos; four-part plugin versions; bundle semver |
+| [0002](docs/pdr/0002-naming-and-versioning.md) | `apip-<base>` Kong plugin names; `apip-plugin-<base>` rocks and repos; four-part plugin versions; bundle semver |
 | [0003](docs/pdr/0003-workspace-and-plugin-repos.md) | Plugin repos cloned under `plugins/`; repo shape; fork branch model |
 | [0004](docs/pdr/0004-bundle-and-publishing.md) | The meta-rock, rules for rocks in the set, the publish workflow, releasing a bundle |
 | [0005](docs/pdr/0005-plugin-testing.md) | Pongo against `veecode/kong` through an adapter; test levels |

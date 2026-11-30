@@ -33,7 +33,7 @@ dependencies = {
   -- One line per plugin rock, exact version, with a comment on why it is in
   -- the set or pinned there.
   "apip-plugin-mtls == 1.0.0.3-1",  -- apip-mtls-auth and apip-mtls-acl: mTLS client auth (Enterprise-only in Kong) and its ACL
-  "apip-plugin-oidc == 1.4.0.1-1",  -- apip-oidc: OpenID Connect relying party and bearer-token validation (Enterprise-only in Kong)
+  "apip-plugin-oidc == 1.4.0.2-1",  -- apip-oidc and apip-oidc-acl: OpenID Connect (Enterprise-only in Kong) and role-based access on its claims
 }
 
 build = {

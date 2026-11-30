@@ -1,0 +1,1 @@
+{ "config": { "allow": ["smoke.example"], "certificate_header_name": "X-Client-CN" }, "expect_status": 403 }

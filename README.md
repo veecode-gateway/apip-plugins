@@ -43,7 +43,7 @@ How plugins are named, developed, tested, published and recorded is decided in [
 Starting plugin sessions in this directory keeps their context on plugins; it is a suggestion, not a rule. Clone the plugin repos you work on under `plugins/` (gitignored):
 
 ```bash
-git clone git@github.com:veecode-gateway/apip-plugin-mtls-auth.git plugins/apip-plugin-mtls-auth
+git clone git@github.com:veecode-gateway/apip-plugin-mtls.git plugins/apip-plugin-mtls
 ```
 
 To refresh a fork against upstream:

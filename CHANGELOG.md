@@ -6,6 +6,18 @@ Each entry is a release of the `apip-plugins` meta-rock: the plugin rocks that c
 
 - 2026-11-29: `0.0.0-1` and `0.1.0-1` deleted from luarocks.org by hand, because they installed this repo's files into APIP images (see `0.1.1`). Their tags and GitHub releases stay. They were deleted while docker-kong still pinned `0.1.0-1`, before PDR-0004 decision 8 allows; image builds fail until that pin moves to `0.1.1-1`.
 
+## 0.2.0
+
+Tested on APIP 3.10.0-veecode.12. Adds `mtls-acl`.
+
+- `apip-plugin-mtls` added at `1.0.0.2-1`, replacing `apip-plugin-mtls-auth` `1.0.0.1-1`: the rock is renamed and now installs `mtls-auth` and `mtls-acl` ([PDR-0007](docs/pdr/0007-coupled-plugins-share-a-repo.md)). **Security:** `mtls-acl` decides on what `mtls-auth` read from the certificate, not on a header the client can send; our earlier port of it, never in a bundle, let any client with a valid certificate pass the ACL ([changelog](https://github.com/veecode-gateway/apip-plugin-mtls/blob/v1.0.0.2/CHANGELOG.md)).
+- `apip-plugin-mtls-auth` `1.0.0.1-1` is no longer in the set. It stays on luarocks.org while `0.1.1` is in use, and is withdrawn after that (PDR-0007 decision 3).
+
+Also in this release:
+
+- PDR-0007: coupled plugins share a repo, a rock and a version.
+- The bundle smoke test runs docker-kong's install and takes the Kong plugin names from the handler modules a rock installs.
+
 ## 0.1.1
 
 Tested on APIP 3.10.0-veecode.12. Same set as `0.1.0`; use this version instead of `0.1.0`.

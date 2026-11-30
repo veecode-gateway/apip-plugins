@@ -13,7 +13,7 @@ Upstream heads below are the ones last reviewed (2026-11-28). "Ahead / behind" c
 | [`oidc`](#oidc) | Plugin (fork needed) | `apip-oidc` | Include after fork | Archived upstream; pins an obsolete openidc |
 | [`oidc-acl`](#oidc-acl) | Plugin (fork) | `apip-oidc-acl` | Include after rewrite | Trusts a spoofable header; Keycloak-only |
 | [`lua-resty-openidc`](#lua-resty-openidc) | Library (upstream) | n/a | Include with `oidc` | 1.9.x blocked by Kong's dependency pins |
-| [`lua-resty-jwt`](#lua-resty-jwt) | Library (upstream) | n/a | Include with `oidc` | Version choice, module-name clashes |
+| [`lua-resty-jwt`](#lua-resty-jwt) | Library (Kong ships it) | n/a | Pin Kong's `0.2.3-0` | None: any other version fails the install guard |
 | [`kong-spec-expose`](#kong-spec-expose) | Plugin (fork needed) | `apip-spec-expose` | Optional | `ssl_verify` hard-coded off |
 | [`late-file-log`](#late-file-log) | Plugin (ours) | `apip-late-file-log` | Optional | No rockspec; drifts from core `file-log` |
 | [`kong-rhsso`](#kong-rhsso) | Plugin (fork) | `apip-rhsso` | Not planned | No license |
@@ -167,7 +167,7 @@ OpenID Connect relying party and bearer-token validation (JWT or introspection),
 **Before inclusion:**
 
 - [ ] Fork into `veecode-gateway`.
-- [ ] Pin `lua-resty-openidc == 1.8.0-1` and a `lua-resty-jwt` version in the rockspec; flip the `ssl_verify` default to verify; make the globals local.
+- [ ] Pin `lua-resty-openidc == 1.8.0-1` and `lua-resty-jwt == 0.2.3-0` (the version Kong ships, see [lua-resty-jwt](#lua-resty-jwt)) in the rockspec; flip the `ssl_verify` default to verify; make the globals local.
 - [ ] Run the existing test suite on the APIP image; add tests for the flows we document.
 - [ ] Rename the rock to `apip-plugin-oidc`; publish `1.4.0.1-1` (tag `v1.4.0.1`).
 
@@ -285,9 +285,11 @@ The OIDC library behind the `oidc` plugin.
 | | |
 | --- | --- |
 | Upstream | `zmartzone/lua-resty-openidc` @ `b0ae3789f399` (2026-11-07), latest tag `v1.9.3`, active |
-| Published rocks | up to `1.9.3-1` on luarocks.org |
+| Published rocks | up to `1.9.4-1` on luarocks.org (2026-11-30) |
 | Target pin | `lua-resty-openidc == 1.8.0-1`, in the `apip-plugin-oidc` rockspec |
 | License | Apache-2.0 |
+
+**Install check (2026-11-30):** with `lua-resty-jwt == 0.2.3-0`, `1.8.0-1` passes docker-kong's install guard on `veecode/kong:3.10.0-veecode.12`. It adds one rock and one file (`resty/openidc.lua`, no clash). Its other dependencies are met by the rocks Kong ships (`lua-resty-http` 0.17.2, `lua-resty-session` 4.0.5, `lua-resty-jwt` 0.2.3-0), and `require "resty.openidc"` loads under `resty`.
 
 **Why 1.8.0:** it is the first release with `lua-resty-session` 4.x support, and the newest one that works with Kong 3.10's pinned dependencies (`lua-resty-session` 4.0.5, `lua-resty-openssl` 1.5.1, `lua-resty-http` 0.17.2). 1.9.0 needs `lua-resty-openssl >= 1.8.0`; 1.9.1+ needs `lua-resty-session == 4.2.0-1`.
 
@@ -300,17 +302,25 @@ The OIDC library behind the `oidc` plugin.
 
 ### lua-resty-jwt
 
-JWT signing and verification, required by `lua-resty-openidc`. Not shipped by Kong.
+JWT signing and verification, required by `lua-resty-openidc` (`>= 0.2.0`). **Kong ships it:** `lua-resty-jwt` `0.2.3-0` is in the APIP image as a dependency of `lua-resty-gcp` `0.0.13`, which is why Kong's rockspec does not list it.
 
 | | |
 | --- | --- |
 | Upstream | `cdbattags/lua-resty-jwt` @ `28775d72c9d6` (2026-10-07), latest tag `v0.4.0`, active |
 | Published rocks | up to `0.4.0-1` on luarocks.org |
-| Target pin | to be decided, in the `apip-plugin-oidc` rockspec |
+| In the APIP image | `0.2.3-0`, through `lua-resty-gcp` `0.0.13` (`veecode/kong:3.10.0-veecode.12`) |
+| Target pin | `lua-resty-jwt == 0.2.3-0`, in the `apip-plugin-oidc` rockspec |
 | License | Apache-2.0 |
 
-**Open questions:**
+**Why 0.2.3-0 (checked 2026-11-30, with docker-kong's install guard on `veecode/kong:3.10.0-veecode.12`):**
 
-- [ ] Which version works with `lua-resty-openidc` 1.8.0 (needs `>= 0.2.0`)? `v0.4.0` reworked crypto on top of `lua-resty-openssl` (needs `>= 1.1.0`; Kong ships 1.5.1).
-- [ ] `0.4.0-1` builds `resty.hmac` from a git submodule (`third-party/lua-resty-hmac`), and its rock fetches source with `git+https`: check that `luarocks install` brings in the submodule.
-- [ ] It installs generic top-level modules (`resty.utils`, `resty.evp`, `resty.hmac`): check they don't clash with modules already in the APIP image.
+- Any other version adds a second `lua-resty-jwt` next to Kong's ([PDR-0004](docs/pdr/0004-bundle-and-publishing.md) decision 2). With `0.4.0-1` luarocks installs both, refuses to remove `0.2.3-0` because `lua-resty-gcp` needs it, and the guard fails. Pinning `0.2.3-0` installs nothing.
+- `lua-resty-openidc` 1.8.0 calls only `sign`, `load_jwt`, `verify_jwt_obj` and `jwt-validators.set_system_leeway`, which `0.2.3-0` has. Under `resty`, HS256 and RS256 tokens sign and verify with it, and a wrong key is rejected.
+- No module clash: `resty.jwt`, `resty.jwt-validators`, `resty.evp` and `resty.hmac` are already in the image as Kong's own rock.
+- The pin moves only when Kong moves `lua-resty-gcp` to a version that depends on another `lua-resty-jwt`. Re-check it on each APIP upstream sync.
+
+**Notes from the check:**
+
+- Every published `.src.rock` checked (`0.2.3-0`, `0.2.4-1`, `0.3.2-1`, `0.4.0-1`) bundles the `third-party/lua-resty-hmac` submodule, so luarocks does not need git to get it.
+- `0.2.4-1` to `0.3.2-1` name no `source.tag`: building one from its rockspec takes the default branch's head, not a release (the `.src.rock` is a snapshot from publish time).
+- `0.3.2-1` and later add `resty.utils`, which is not in the image today.

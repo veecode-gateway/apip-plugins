@@ -36,6 +36,7 @@ How plugins are named, developed, tested, published and recorded is decided in [
 | [0004](docs/pdr/0004-bundle-and-publishing.md) | The meta-rock, rules for rocks in the set, the publish workflow, releasing a bundle |
 | [0005](docs/pdr/0005-plugin-testing.md) | Pongo against `veecode/kong` through an adapter; test levels |
 | [0006](docs/pdr/0006-changelogs.md) | Detailed changelogs per plugin; one line per change upward |
+| [0007](docs/pdr/0007-coupled-plugins-share-a-repo.md) | Coupled plugins share one repo, one rock and one version |
 
 ## Working here
 

@@ -42,13 +42,16 @@ Plugin work also has its own rules: its own changelogs ([PDR-0006](0006-changelo
    └── NOTICE                      # when upstream has one, or we add attribution
    ```
 
-4. **Forks carry our code and keep track of upstream:**
+   Coupled plugins share one such repo, with a `kong/plugins/<name>/` and a `spec/<name>/` for each ([PDR-0007](0007-coupled-plugins-share-a-repo.md)).
+
+4. **Each plugin repo owns its CI and its releases** (added 2026-11-30). Its own `test.yml` runs on its pushes and pull requests, and its own `release.yml` publishes its rock when a `v*` tag is pushed there. Nothing in apip-plugins or in another plugin repo triggers, orders or gates them, and a plugin release does not wait for a bundle release. The two workflows call apip-plugins' reusable `test-plugin.yml` and `publish-rock.yml`, so the Pongo adapter and the publishing checks are the same everywhere ([PDR-0004](0004-bundle-and-publishing.md), [PDR-0005](0005-plugin-testing.md)); what runs, and when, is the plugin repo's.
+5. **Forks carry our code and keep track of upstream:**
    - The default branch (`main`) is ours: it holds upstream's history plus our commits, and tags and releases are cut from it. Many upstreams are abandoned, so a fork must be able to move on without them.
    - Upstream stays an `upstream` git remote. New upstream commits are reviewed and merged into `main` when we want them; `git log main..upstream/<default>` lists what we have not taken, and `git diff upstream/<default>...main` what we added.
    - Our commits use the `fix(apip):` / `feat(apip):` prefixes, so they stand out from upstream's in `git log`.
    - Fixes are proposed upstream when upstream is alive.
    - Our repos live in the `veecode-gateway` org with a `v*` tag-protection ruleset.
-5. **Libraries are not forked.** Actively maintained Lua libraries (`lua-resty-openidc`, `lua-resty-jwt`) are pinned with `==` in plugin rockspecs from their published rocks. A library is forked only if its upstream goes inactive or disappears; it then follows this PDR too.
+6. **Libraries are not forked.** Actively maintained Lua libraries (`lua-resty-openidc`, `lua-resty-jwt`) are pinned with `==` in plugin rockspecs from their published rocks. A library is forked only if its upstream goes inactive or disappears; it then follows this PDR too.
 
 ## Consequences
 

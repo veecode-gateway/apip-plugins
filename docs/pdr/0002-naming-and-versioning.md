@@ -22,6 +22,8 @@ So `kong-plugin-` is a convention, not a requirement.
 
 1. **Kong plugin name: never changed.** A fork keeps upstream's plugin name (`mtls-auth`, `oidc`), because users' `KONG_PLUGINS` settings and stored plugin configuration refer to it. A plugin we write gets a short name with no `apip-` prefix.
 2. **One VeeCode name everywhere else: `apip-plugin-<kong plugin name>`.** It is the rock name, the GitHub repo name in `veecode-gateway`, and the clone directory under `plugins/` ([PDR-0003](0003-workspace-and-plugin-repos.md)). Example: plugin `mtls-auth`, rock and repo `apip-plugin-mtls-auth`. Forks moved from `veecode-platform` are renamed on transfer; GitHub redirects the old URL.
+   *Note, 2026-11-30:* coupled plugins share one repo and one rock, named after their family ([PDR-0007](0007-coupled-plugins-share-a-repo.md)).
+
 3. **Modules:** a plugin rock installs modules under `kong.plugins.<name>.*` only.
 4. **Plugin versions: upstream version plus our release number as a fourth part.** Upstream `1.4.0`, our first release: `1.4.0.1`, our next: `1.4.0.2`. A plugin with no usable upstream version starts from its rockspec version (`1.0-5` becomes `1.0.5`). A plugin we write uses plain `X.Y.Z`.
    - Git tag: `v1.4.0.1`.

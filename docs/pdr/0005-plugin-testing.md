@@ -32,14 +32,26 @@ Both are built to be overridden. `PONGO_DOCKER_FILE` selects another Dockerfile,
    | --- | --- | --- | --- |
    | Unit and integration | Plugin repo, `spec/<name>/` | busted specs through the adapter: schema validation, handler behaviour with `helpers.start_kong`, both `postgres` and `off` (DB-less) strategies; luacheck | Every push and PR (`test.yml`), and every plugin tag |
    | Regression | Plugin repo | A spec for each security or ordering bug we fix (for example the `mtls-acl` spoofed-header case) | Same as above; never deleted |
-   | Bundle smoke | This repo | Install the candidate `apip-plugins` rockspec on `veecode/kong` the way the APIP build does, start Kong with every plugin in the set enabled, send one request per plugin | Every bundle release ([PDR-0004](0004-bundle-and-publishing.md)) |
+   | Bundle smoke | This repo | Build both APIP images (regular and distroless) with the candidate `apip-plugins` rockspec, using docker-kong's own Dockerfiles and install script; start Kong with every plugin in the set enabled and configured; send one request per plugin | Every bundle release ([PDR-0004](0004-bundle-and-publishing.md)) |
 
-3. **APIP upgrades:** when an APIP release changes Kong or its Lua dependencies, the adapter is moved to the candidate image, and every plugin in the current set plus the bundle smoke is re-run before that APIP release ships.
+3. **Who runs Kong, and for what** (added 2026-11-30). Three places start a Kong with plugins, and each answers one question:
+
+   | Where | Question | Knows |
+   | --- | --- | --- |
+   | Plugin repo (Pongo) | Does this plugin behave? | The plugin's configuration and behaviour |
+   | This repo (bundle smoke) | Does the set install, load together and answer on the APIP images, before the bundle is published? | Each plugin's smoke case |
+   | apip-parent (image smoke) | Do the release's real images load every installed plugin? | Nothing about any plugin |
+
+   The bundle smoke owns every check that needs to know a plugin: its configuration, the request, the expected status. It runs before a bundle is published, because a published version cannot be changed ([PDR-0004](0004-bundle-and-publishing.md) decision 5), and it is the last point where a broken set costs only a fix here. apip-parent's image smoke only enables every installed plugin and checks that Kong lists them as loaded. It must stay there, because only apip-parent has the release's real images, but it attaches no plugin to a route: a plugin with required configuration (`oidc`) would fail that for no real reason, and plugin knowledge would leak into apip-parent.
+
+   The install is not written twice. The bundle smoke runs docker-kong's `Dockerfile.plugins.rhel10`, `apip-plugins-install` and image Dockerfiles, taken from docker-kong at the ref being tested, so the ADR-0011 install guards exist only there. This repo adds the guards for its own rules: the meta-rock installs only its rockspec, and a plugin rock installs only plugin modules.
+4. **APIP upgrades:** when an APIP release changes Kong or its Lua dependencies, the adapter is moved to the candidate image, and every plugin in the current set plus the bundle smoke is re-run before that APIP release ships.
 
 ## Consequences
 
 - The development loop is `pongo run` in a plugin repo: minutes, not an APIP build.
 - Plugins are tested on the Kong and libraries users actually run.
+- The bundle smoke depends on docker-kong's Dockerfiles and on the Kong RPM release for the target version. A change to how docker-kong installs plugins is tested here by pointing the smoke at that docker-kong branch.
 - We maintain a small adapter, and must re-check it when Pongo changes. Pinning Pongo makes that a deliberate step.
 - Pongo's test image builds Kong's dev rocks with `make dependencies`, which needs a C toolchain, OpenSSL headers and a Rust toolchain (`lua-reqwest`). The mtls-auth pilot found every package in the RHEL 10 UBI repositories; the test image builds in about two minutes in CI, so no prebuilt image is needed yet.
 

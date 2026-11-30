@@ -1,0 +1,1 @@
+{ "config": { "client_id": "smoke", "client_secret": "smoke", "discovery": "https://idp.invalid/.well-known/openid-configuration", "unauth_action": "deny" }, "expect_status": 401 }

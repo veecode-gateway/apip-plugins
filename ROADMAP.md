@@ -10,7 +10,7 @@ Upstream heads below are the ones last reviewed (2026-11-28). "Ahead / behind" c
 | --- | --- | --- | --- | --- |
 | [`mtls-auth`](#mtls-auth) | Plugin (fork) | `apip-mtls-auth` | Included | None: in `apip-plugin-mtls` `1.0.0.3-1` |
 | [`mtls-acl`](#mtls-acl) | Plugin (fork) | `apip-mtls-acl` | Included | None: ACL bypass fixed in `apip-plugin-mtls` `1.0.0.2-1`; `1.0.0.3-1` in the set |
-| [`oidc`](#oidc) | Plugin (fork needed) | `apip-oidc` | Include after pin and fixes | Archived upstream; pins an obsolete openidc |
+| [`oidc`](#oidc) | Plugin (fork) | `apip-oidc` | Included | None: in `apip-plugin-oidc` `1.4.0.1-1`; flow tests and `session_secret` still to do |
 | [`oidc-acl`](#oidc-acl) | Plugin (fork) | `apip-oidc-acl` | Include after rewrite | Trusts a spoofable header; Keycloak-only |
 | [`lua-resty-openidc`](#lua-resty-openidc) | Library (upstream) | n/a | Include with `oidc` | 1.9.x blocked by Kong's dependency pins |
 | [`lua-resty-jwt`](#lua-resty-jwt) | Library (Kong ships it) | n/a | Pin Kong's `0.2.3-0` | None: any other version fails the install guard |
@@ -83,7 +83,7 @@ No APIP release ships the set before these criteria are met.
 Starts only after the pilot. Each plugin follows the same path, in this order:
 
 1. [`mtls-acl`](#mtls-acl): fix the priority bug first. It is coupled to `mtls-auth`, so under [PDR-0007](docs/pdr/0007-coupled-plugins-share-a-repo.md) it joins that repo, renamed `apip-plugin-mtls`. Done 2026-11-30, in `apip-plugins` `0.2.0`; the old `apip-plugin-mtls-auth` rock was withdrawn the same day.
-2. [`oidc`](#oidc), with its [libraries](#libraries-referenced-not-forked): the first plugin to pin libraries.
+2. [`oidc`](#oidc), with its [libraries](#libraries-referenced-not-forked): the first plugin to pin libraries. In `apip-plugins` `0.4.0` (2026-11-30); flow tests against a real provider remain.
 3. [`oidc-acl`](#oidc-acl): depends on the `oidc` patch, and under PDR-0007 lives in `apip-plugin-oidc` with it.
 4. The optional ones, [`kong-spec-expose`](#kong-spec-expose) and [`late-file-log`](#late-file-log), only if a user needs them.
 
@@ -154,7 +154,8 @@ OpenID Connect relying party and bearer-token validation (JWT or introspection),
 | | |
 | --- | --- |
 | Upstream | `revomatico/kong-oidc` @ `1b67d1ac1860` (2024-04-12), tag `v1.4.0-1`, **archived** (its origin, `nokia/kong-oidc`, is archived too) |
-| Our fork | `veecode-gateway/apip-plugin-oidc` (2026-11-30), at upstream's head; `oidc-acl` joins it later ([PDR-0007](docs/pdr/0007-coupled-plugins-share-a-repo.md)) |
+| Our fork | `veecode-gateway/apip-plugin-oidc` (2026-11-30); `oidc-acl` joins it later ([PDR-0007](docs/pdr/0007-coupled-plugins-share-a-repo.md)) |
+| Published rock | `apip-plugin-oidc` `1.4.0.1-1` |
 | License | Apache-2.0 |
 
 **Known issues:**
@@ -167,9 +168,13 @@ OpenID Connect relying party and bearer-token validation (JWT or introspection),
 **Before inclusion:**
 
 - [x] Fork into `veecode-gateway` as `apip-plugin-oidc` (2026-11-30): default branch `main`, `v*` tag protection, upstream remote `upstream-oidc`; cloned into `plugins/`. The org secret `LUAROCKS_API_KEY` is visible to every repo in the org.
-- [ ] Pin `lua-resty-openidc == 1.8.0-1` and `lua-resty-jwt == 0.2.3-0` (the version Kong ships, see [lua-resty-jwt](#lua-resty-jwt)) in the rockspec; flip the `ssl_verify` default to verify; make the globals local.
-- [ ] Run the existing test suite on the APIP image; add tests for the flows we document.
-- [ ] Rename the rock to `apip-plugin-oidc`; publish `1.4.0.1-1` (tag `v1.4.0.1`).
+- [x] Pin `lua-resty-openidc == 1.8.0-1` and `lua-resty-jwt == 0.2.3-0` (the version Kong ships, see [lua-resty-jwt](#lua-resty-jwt)) in the rockspec; flip the `ssl_verify` default to verify; make the globals local. Plugin renamed `apip-oidc`, repo in the standard shape ([apip-plugin-oidc#1](https://github.com/veecode-gateway/apip-plugin-oidc/pull/1), 2026-11-30).
+- [x] Run the existing test suite on the APIP image: upstream's luaunit tests ported to busted, plus schema specs and a Kong-level spec; 44/44 pass locally (arm64) and in CI (amd64), on `postgres` and `off`.
+- [ ] Add tests for the flows we document, against a real OpenID provider: bearer JWT via JWKS, introspection, the authorization code flow.
+- [ ] Fix `session_secret`: the plugin writes `ngx.var.session_secret`, which Kong does not define and `lua-resty-session` 4 does not read; pass it to `lua-resty-session` instead.
+- [x] Rename the rock to `apip-plugin-oidc`; publish `1.4.0.1-1` (tag `v1.4.0.1`): [luarocks.org](https://luarocks.org/modules/veecode/apip-plugin-oidc), [release](https://github.com/veecode-gateway/apip-plugin-oidc/releases/tag/v1.4.0.1), 2026-11-30.
+- [x] Release `apip-plugins` `0.4.0` with `apip-plugin-oidc` `1.4.0.1-1`, and the `apip-oidc.json` smoke case (2026-11-30).
+- [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` to `0.4.0-1` (apip-parent work, its own session).
 
 ### oidc-acl
 

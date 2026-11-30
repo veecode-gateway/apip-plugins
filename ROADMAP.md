@@ -89,7 +89,7 @@ Starts only after the pilot. Each plugin follows the same path, in this order:
 
 The per-plugin sections below use upstream's plugin names; ours are `apip-<base>` (summary table, [PDR-0002](docs/pdr/0002-naming-and-versioning.md)). The repo and rock names in the per-plugin checklists below predate PDR-0007: `mtls-acl` ships in `apip-plugin-mtls` and `oidc-acl` in `apip-plugin-oidc`, with no rock of their own.
 
-Transfer each fork from `veecode-platform` (`kong-plugin-mtls-acl`, `kong-plugin-oidc-acl`, `kong-plugin-late-file-log`) when its turn comes, renamed to `apip-plugin-<name>`; new forks (`oidc`, `kong-spec-expose`) are created with that name. `kong-rhsso` stays where it is (not planned).
+Transfer each fork from `veecode-platform` (`kong-plugin-mtls-acl`, `kong-plugin-oidc-acl`, `kong-plugin-late-file-log`) when its turn comes, renamed to `apip-plugin-<name>`; new forks (`oidc`, `kong-spec-expose`) are created with that name (`oidc` done 2026-11-30). `kong-rhsso` stays where it is (not planned).
 
 ## Plugins
 
@@ -154,7 +154,7 @@ OpenID Connect relying party and bearer-token validation (JWT or introspection),
 | | |
 | --- | --- |
 | Upstream | `revomatico/kong-oidc` @ `1b67d1ac1860` (2024-04-12), tag `v1.4.0-1`, **archived** (its origin, `nokia/kong-oidc`, is archived too) |
-| Our fork | none yet |
+| Our fork | `veecode-gateway/apip-plugin-oidc` (2026-11-30), at upstream's head; `oidc-acl` joins it later ([PDR-0007](docs/pdr/0007-coupled-plugins-share-a-repo.md)) |
 | License | Apache-2.0 |
 
 **Known issues:**
@@ -166,7 +166,7 @@ OpenID Connect relying party and bearer-token validation (JWT or introspection),
 
 **Before inclusion:**
 
-- [ ] Fork into `veecode-gateway`.
+- [x] Fork into `veecode-gateway` as `apip-plugin-oidc` (2026-11-30): default branch `main`, `v*` tag protection, upstream remote `upstream-oidc`; clone it into `plugins/`. Its `release.yml` needs the org secret `LUAROCKS_API_KEY` to be visible to it.
 - [ ] Pin `lua-resty-openidc == 1.8.0-1` and `lua-resty-jwt == 0.2.3-0` (the version Kong ships, see [lua-resty-jwt](#lua-resty-jwt)) in the rockspec; flip the `ssl_verify` default to verify; make the globals local.
 - [ ] Run the existing test suite on the APIP image; add tests for the flows we document.
 - [ ] Rename the rock to `apip-plugin-oidc`; publish `1.4.0.1-1` (tag `v1.4.0.1`).

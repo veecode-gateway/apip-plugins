@@ -6,6 +6,17 @@ Each entry is a release of the `apip-plugins` meta-rock: the plugin rocks that c
 
 - 2026-11-29: `0.0.0-1` and `0.1.0-1` deleted from luarocks.org by hand, because they installed this repo's files into APIP images (see `0.1.1`). Their tags and GitHub releases stay. They were deleted while docker-kong still pinned `0.1.0-1`, before PDR-0004 decision 8 allows; image builds fail until that pin moves to `0.1.1-1`.
 
+## 0.3.0
+
+Tested on APIP 3.10.0-veecode.12. Renames the Kong plugins.
+
+- `apip-plugin-mtls` `1.0.0.2-1` → `1.0.0.3-1`: the Kong plugins are now `apip-mtls-auth` and `apip-mtls-acl` (were `mtls-auth` and `mtls-acl`); enable them with `KONG_PLUGINS=bundled,apip-mtls-auth,apip-mtls-acl` ([changelog](https://github.com/veecode-gateway/apip-plugin-mtls/blob/v1.0.0.3/CHANGELOG.md)).
+
+Also in this release:
+
+- PDR-0002 amended: every Kong plugin we ship is named `apip-<base>`.
+- The bundle smoke test fails for a plugin rock that installs a Kong plugin without the `apip-` prefix.
+
 ## 0.2.0
 
 Tested on APIP 3.10.0-veecode.12. Adds `mtls-acl`.

@@ -8,8 +8,8 @@ Upstream heads below are the ones last reviewed (2026-11-28). "Ahead / behind" c
 
 | Component | Kind | Kong plugin name | Recommendation | Main blocker |
 | --- | --- | --- | --- | --- |
-| [`mtls-auth`](#mtls-auth) | Plugin (fork) | `apip-mtls-auth` | Included | None: in `apip-plugin-mtls` `1.0.0.2-1` |
-| [`mtls-acl`](#mtls-acl) | Plugin (fork) | `apip-mtls-acl` | Included | None: ACL bypass fixed in `apip-plugin-mtls` `1.0.0.2-1` |
+| [`mtls-auth`](#mtls-auth) | Plugin (fork) | `apip-mtls-auth` | Included | None: in `apip-plugin-mtls` `1.0.0.3-1` |
+| [`mtls-acl`](#mtls-acl) | Plugin (fork) | `apip-mtls-acl` | Included | None: ACL bypass fixed in `apip-plugin-mtls` `1.0.0.2-1`; `1.0.0.3-1` in the set |
 | [`oidc`](#oidc) | Plugin (fork needed) | `apip-oidc` | Include after fork | Archived upstream; pins an obsolete openidc |
 | [`oidc-acl`](#oidc-acl) | Plugin (fork) | `apip-oidc-acl` | Include after rewrite | Trusts a spoofable header; Keycloak-only |
 | [`lua-resty-openidc`](#lua-resty-openidc) | Library (upstream) | n/a | Include with `oidc` | 1.9.x blocked by Kong's dependency pins |
@@ -101,7 +101,7 @@ Authenticates clients by their TLS client certificate and forwards certificate d
 | --- | --- |
 | Upstream | `callistaenterprise/kong-plugin-mtls-auth` @ `7007140b50ee` (2023-04-14), no tags, quiet since 2023 |
 | Our fork | `veecode-gateway/apip-plugin-mtls` (2026-11-30), shared with `mtls-acl`; was `apip-plugin-mtls-auth`, moved from `veecode-platform/kong-plugin-mtls-auth` |
-| Published rock | `apip-plugin-mtls` `1.0.0.2-1` (before: `apip-plugin-mtls-auth` `1.0.0.1-1`) |
+| Published rock | `apip-plugin-mtls` `1.0.0.3-1` (before: `apip-plugin-mtls-auth` `1.0.0.1-1`) |
 | License | Apache-2.0 |
 
 **Our patches:** ported to the Kong 3.x plugin API (upstream uses `BasePlugin`, removed in Kong 3.0, so upstream does not load on 3.x); priority changed from 975 to 1601.
@@ -123,7 +123,7 @@ Allows or denies requests by a certificate attribute (typically the CN) that `mt
 | --- | --- |
 | Upstream | `callistaenterprise/kong-plugin-mtls-acl` @ `c2ce6a13bf48` (2023-04-14), no tags, quiet since 2023 |
 | Our fork | `veecode-gateway/apip-plugin-mtls`, shared with `mtls-auth`; history merged from `veecode-platform/kong-plugin-mtls-acl` @ `5ca6c6a6c84b` (2024-02-23) |
-| Published rock | `apip-plugin-mtls` `1.0.0.2-1` |
+| Published rock | `apip-plugin-mtls` `1.0.0.3-1` |
 | License | Apache-2.0 |
 
 **Our patches:** same Kong 3.x port; reads the certificate value from `kong.ctx.shared`, where `mtls-auth` puts it; priority 950, as upstream.
@@ -142,8 +142,8 @@ Allows or denies requests by a certificate attribute (typically the CN) that `mt
 - [x] Read the certificate data from `kong.ctx.shared` instead of a request header: `mtls-auth` records each header it sets in `kong.ctx.shared.mtls_auth_headers`, and `mtls-acl` looks up `certificate_header_name` there. No schema change; it answers 403 when `mtls-auth` did not set that header on the request.
 - [x] Rename the `apip-plugin-mtls-auth` repo and rock to `apip-plugin-mtls`, add `mtls-acl` to it, and publish `1.0.0.2-1` (tag `v1.0.0.2`): [luarocks.org](https://luarocks.org/modules/veecode/apip-plugin-mtls), [release](https://github.com/veecode-gateway/apip-plugin-mtls/releases/tag/v1.0.0.2), 2026-11-30.
 - [x] Release `apip-plugins` `0.2.0` with `apip-plugin-mtls` `1.0.0.2-1` (2026-11-30).
-- [ ] Rename the Kong plugins to `apip-mtls-auth` and `apip-mtls-acl` ([PDR-0002](docs/pdr/0002-naming-and-versioning.md), amended 2026-11-30) and publish `apip-plugin-mtls` `1.0.0.3-1` (tag `v1.0.0.3`).
-- [ ] Release `apip-plugins` `0.3.0` with `apip-plugin-mtls` `1.0.0.3-1`; rename the smoke cases to `apip-mtls-auth.json` and `apip-mtls-acl.json`.
+- [x] Rename the Kong plugins to `apip-mtls-auth` and `apip-mtls-acl` ([PDR-0002](docs/pdr/0002-naming-and-versioning.md), amended 2026-11-30) and publish `apip-plugin-mtls` `1.0.0.3-1` (tag `v1.0.0.3`): [luarocks.org](https://luarocks.org/modules/veecode/apip-plugin-mtls), [release](https://github.com/veecode-gateway/apip-plugin-mtls/releases/tag/v1.0.0.3), 2026-11-30.
+- [x] Release `apip-plugins` `0.3.0` with `apip-plugin-mtls` `1.0.0.3-1`; rename the smoke cases to `apip-mtls-auth.json` and `apip-mtls-acl.json` (2026-11-30).
 - [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` from `0.1.1-1` to `0.3.0-1`, skipping `0.2.0`, so no APIP release ships the old plugin names (apip-parent work, its own session).
 - [ ] Withdraw the orphaned `apip-plugin-mtls-auth` `1.0.0.1-1` from luarocks.org once no bundle version in use pins it (`apip-plugins` `0.1.1` does, and docker-kong pins `0.1.1-1` until the item above is done); record it in `CHANGELOG.md`.
 

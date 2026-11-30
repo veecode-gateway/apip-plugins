@@ -22,9 +22,9 @@ Needs Docker with buildx, Git, Bash 4+, `curl` and `jq`. The APIP version comes 
 1. **Install** (`Dockerfile`, `install-bundle.sh`): in the `base` stage of docker-kong's `Dockerfile.plugins.rhel10`, docker-kong's `apip-plugins-install` runs `luarocks install apip-plugins <version>` into Kong's own tree and exports the files it added. A candidate rockspec is served from a local rocks server and points at a git repo made of the working tree (tracked and new files), so luarocks fetches and lays out the source as it does for a published rock. The build fails when:
    - the install does not finish (unreachable server, missing version), or a rock that Kong ships is replaced or gets a second version: docker-kong's guards;
    - the `apip-plugins` rock installs any file besides its rockspec (for example this repo's Markdown files as docs);
-   - an `apip-plugin-*` rock installs a module outside `kong.plugins.<name>.*`, or a `kong.plugins.<name>` without a handler.
+   - an `apip-plugin-*` rock installs a module outside `kong.plugins.apip-<base>.*`, or a `kong.plugins.apip-<base>` without a handler.
 
-   The Kong plugins in the set are the `kong.plugins.<name>.handler` modules those rocks install, so a rock with several coupled plugins ([PDR-0007](../../docs/pdr/0007-coupled-plugins-share-a-repo.md)) is covered.
+   The Kong plugins in the set are the `kong.plugins.apip-<base>.handler` modules those rocks install, so a rock with several coupled plugins ([PDR-0007](../../docs/pdr/0007-coupled-plugins-share-a-repo.md)) is covered.
 2. **Build**: docker-kong's `Dockerfile.rhel10` and `Dockerfile.distroless.rhel10` build both images with that tree as their `apip-plugins` build context.
 3. **Run** (`bundle-smoke`), on each image: Kong starts DB-less with `KONG_PLUGINS=bundled,<every plugin in the set>` and one route per plugin, `/smoke/<name>`. Each plugin must be in `/plugins/enabled` and answer the status its case file expects, and Kong must log no errors.
 
@@ -38,4 +38,4 @@ Each plugin in the set needs `cases/<kong plugin name>.json`; the smoke test fai
 { "config": {}, "expect_status": 401 }
 ```
 
-`config` is the plugin configuration on its route. The route's service is Kong's own `/status` endpoint, so a request the plugin lets through gets 200. The request is a plain `GET` over HTTP with no credentials; pick a `config` and `expect_status` that show the plugin ran (`mtls-auth` rejects a request without a client certificate with 401; `mtls-acl` rejects one that `mtls-auth` read no certificate value for with 403).
+`config` is the plugin configuration on its route. The route's service is Kong's own `/status` endpoint, so a request the plugin lets through gets 200. The request is a plain `GET` over HTTP with no credentials; pick a `config` and `expect_status` that show the plugin ran (`apip-mtls-auth` rejects a request without a client certificate with 401; `apip-mtls-acl` rejects one that `apip-mtls-auth` read no certificate value for with 403).

@@ -55,15 +55,15 @@ if [[ -n "$extra" ]]; then
   fail=1
 fi
 
-# A plugin rock installs Kong plugins and nothing else. One rock may hold
-# several coupled plugins (PDR-0007), so the plugin names come from its handler
-# modules, not from the rock name.
+# A plugin rock installs Kong plugins named apip-<base> (PDR-0002) and nothing
+# else. One rock may hold several coupled plugins (PDR-0007), so the plugin
+# names come from its handler modules, not from the rock name.
 : >/apip-plugins.txt
 for rock in $(ls "/out$rocks_dir" | grep '^apip-plugin-' || true); do
   modules=$(luarocks show --tree system --modules "$rock")
-  bad=$(grep -vE '^kong\.plugins\.[^.]+\.' <<<"$modules" || true)
+  bad=$(grep -vE '^kong\.plugins\.apip-[^.]+\.' <<<"$modules" || true)
   if [[ -n "$bad" ]]; then
-    echo "GUARD: $rock installs modules outside kong.plugins.<name>.*:" >&2
+    echo "GUARD: $rock installs modules outside kong.plugins.apip-<base>.*:" >&2
     echo "$bad" >&2
     fail=1
   fi

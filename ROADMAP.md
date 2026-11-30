@@ -82,10 +82,12 @@ No APIP release ships the set before these criteria are met.
 
 Starts only after the pilot. Each plugin follows the same path, in this order:
 
-1. [`mtls-acl`](#mtls-acl): fix the priority bug first.
+1. [`mtls-acl`](#mtls-acl): fix the priority bug first. It is coupled to `mtls-auth`, so under [PDR-0007](docs/pdr/0007-coupled-plugins-share-a-repo.md) it joins that repo, renamed `apip-plugin-mtls`.
 2. [`oidc`](#oidc), with its [libraries](#libraries-referenced-not-forked): the first plugin to pin libraries.
-3. [`oidc-acl`](#oidc-acl): depends on the `oidc` patch.
+3. [`oidc-acl`](#oidc-acl): depends on the `oidc` patch, and under PDR-0007 lives in `apip-plugin-oidc` with it.
 4. The optional ones, [`kong-spec-expose`](#kong-spec-expose) and [`late-file-log`](#late-file-log), only if a user needs them.
+
+The repo and rock names in the per-plugin checklists below predate PDR-0007: `mtls-acl` ships in `apip-plugin-mtls` and `oidc-acl` in `apip-plugin-oidc`, with no rock of their own.
 
 Transfer each fork from `veecode-platform` (`kong-plugin-mtls-acl`, `kong-plugin-oidc-acl`, `kong-plugin-late-file-log`) when its turn comes, renamed to `apip-plugin-<name>`; new forks (`oidc`, `kong-spec-expose`) are created with that name. `kong-rhsso` stays where it is (not planned).
 
@@ -137,7 +139,8 @@ Allows or denies requests by a certificate attribute (typically the CN) that `mt
 - [ ] Write a regression test that sends a spoofed CN header with a valid, non-allowed certificate.
 - [ ] Set the priority below `mtls-auth`; remove dead code.
 - [ ] Consider reading the certificate data from `kong.ctx.shared` instead of a request header.
-- [ ] Rename the rock to `apip-plugin-mtls-acl`; publish `1.0.0.1-1` (tag `v1.0.0.1`).
+- [ ] Rename the `apip-plugin-mtls-auth` repo and rock to `apip-plugin-mtls`, add `mtls-acl` to it, and publish `1.0.0.2-1` (tag `v1.0.0.2`).
+- [ ] Withdraw the orphaned `apip-plugin-mtls-auth` `1.0.0.1-1` from luarocks.org once no bundle version in use pins it (`apip-plugins` `0.1.1` does); record it in `CHANGELOG.md`.
 
 ### oidc
 

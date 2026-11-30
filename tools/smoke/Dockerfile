@@ -1,18 +1,17 @@
-# Bundle smoke image (PDR-0005, level 3): installs the candidate apip-plugins
-# bundle on veecode/kong the way ADR-0011 has the APIP image build do it, a
-# builder stage running luarocks, then copies the Lua tree into a clean image.
+# Bundle smoke install (PDR-0005, level 3). BASE_IMAGE is the `base` stage of
+# docker-kong's Dockerfile.plugins.rhel10: the Kong RPM, git, unzip and
+# apip-plugins-install. The output is the plugin tree the APIP images copy
+# (tree/), the Kong plugin names in the set (apip-plugins.txt) and the bundle
+# version (apip-plugins.version).
 
-ARG APIP_VERSION
+ARG BASE_IMAGE
 
-FROM veecode/kong:${APIP_VERSION} AS builder
-USER root
-RUN microdnf install -y --nodocs git unzip && microdnf clean all
+FROM ${BASE_IMAGE} AS install
 COPY install-bundle.sh /install-bundle.sh
 COPY candidate/ /candidate/
 RUN /install-bundle.sh /candidate
 
-FROM veecode/kong:${APIP_VERSION}
-COPY --from=builder /usr/local/share/lua/5.1 /usr/local/share/lua/5.1
-COPY --from=builder /usr/local/lib/lua/5.1 /usr/local/lib/lua/5.1
-COPY --from=builder /usr/local/lib/luarocks /usr/local/lib/luarocks
-COPY --from=builder /apip-plugins.txt /apip-plugins.txt
+FROM scratch
+COPY --from=install /out/ /tree/
+COPY --from=install /apip-plugins.txt /apip-plugins.txt
+COPY --from=install /apip-plugins.version /apip-plugins.version

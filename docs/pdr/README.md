@@ -12,3 +12,4 @@ apip-parent's architecture decisions are ADRs and live in [apip-parent `docs/adr
 | [0004](0004-bundle-and-publishing.md) | Bundle and Publishing | Accepted |
 | [0005](0005-plugin-testing.md) | Plugin Testing | Accepted |
 | [0006](0006-changelogs.md) | Changelogs | Accepted |
+| [0007](0007-coupled-plugins-share-a-repo.md) | Coupled Plugins Share a Repo | Accepted |

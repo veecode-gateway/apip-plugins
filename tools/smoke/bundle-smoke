@@ -1,19 +1,30 @@
 #!/usr/bin/env bash
-# Bundle smoke test (PDR-0005, level 3). Installs a candidate apip-plugins
-# bundle on veecode/kong as the APIP build does, starts Kong DB-less with every
-# plugin in the set enabled, and sends one request per plugin.
+# Bundle smoke test (PDR-0005, level 3). Builds the APIP images with a
+# candidate apip-plugins bundle, using docker-kong's own Dockerfiles and
+# install script, starts Kong DB-less with every plugin in the set enabled,
+# and sends one request per plugin.
 #
 #   tools/smoke/bundle-smoke                                   # apip-plugins-scm-1.rockspec
 #   tools/smoke/bundle-smoke rockspecs/apip-plugins-0.1.0-1.rockspec
 #   tools/smoke/bundle-smoke 0.1.0                             # published version
+#
+# Environment:
+#   APIP_VERSION     Kong RPM release to build on (default: tools/apip-version)
+#   KONG_RPM_URL     RPM to install instead of that release's (one architecture)
+#   DOCKER_KONG_REF  docker-kong ref to take the image build from (default: master)
+#   DOCKER_KONG_DIR  a local docker-kong checkout to use instead of cloning
+#   SMOKE_VARIANTS   images to build and run (default: "regular distroless")
 
 set -euo pipefail
 
 SMOKE_DIR=$(cd "$(dirname "$(realpath "$0")")" && pwd)
 REPO_DIR=$(dirname "$(dirname "$SMOKE_DIR")")
 APIP_VERSION="${APIP_VERSION:-$(cat "$REPO_DIR/tools/apip-version")}"
+DOCKER_KONG_REPO="https://github.com/veecode-gateway/docker-kong.git"
+DOCKER_KONG_REF="${DOCKER_KONG_REF:-master}"
+SMOKE_VARIANTS="${SMOKE_VARIANTS:-regular distroless}"
 BUNDLE="${1:-$REPO_DIR/apip-plugins-scm-1.rockspec}"
-IMAGE="apip-plugins-smoke:local"
+BASE_IMAGE="apip-plugins-smoke-base:local"
 
 log() { echo "bundle-smoke: $*" >&2; }
 fail() { log "FAIL: $*"; exit 1; }
@@ -26,27 +37,48 @@ cleanup() {
 }
 trap cleanup EXIT
 
-cp "$SMOKE_DIR/Dockerfile" "$SMOKE_DIR/install-bundle.sh" "$context/"
-mkdir "$context/candidate"
+build() {
+  local what=$1
+  shift
+  if ! docker buildx build --progress=plain "$@" >"$context/build.log" 2>&1; then
+    grep -vE '^#[0-9]+ (sha256|DONE|CACHED|\[internal\])' "$context/build.log" | tail -n 40 >&2
+    fail "$what failed"
+  fi
+}
+
+if [[ -n "${DOCKER_KONG_DIR:-}" ]]; then
+  docker_kong=$(cd "$DOCKER_KONG_DIR" && pwd)
+  log "docker-kong from $docker_kong"
+else
+  docker_kong="$context/docker-kong"
+  git clone -q --depth 1 --branch "$DOCKER_KONG_REF" "$DOCKER_KONG_REPO" "$docker_kong"
+  log "docker-kong $DOCKER_KONG_REF at $(git -C "$docker_kong" rev-parse --short HEAD)"
+fi
+
+kong_args=(--build-arg "KONG_VERSION=$APIP_VERSION")
+[[ -z "${KONG_RPM_URL:-}" ]] || kong_args+=(--build-arg "KONG_RPM_URL=$KONG_RPM_URL")
+
+mkdir -p "$context/install/candidate"
+cp "$SMOKE_DIR/Dockerfile" "$SMOKE_DIR/install-bundle.sh" "$context/install/"
 if [[ -f "$BUNDLE" ]]; then
-  cp "$BUNDLE" "$context/candidate/"
+  cp "$BUNDLE" "$context/install/candidate/"
   # The working tree as luarocks would fetch it: tracked and new files, not ignored ones.
-  mkdir "$context/candidate/apip-plugins"
+  mkdir "$context/install/candidate/apip-plugins"
   git -C "$REPO_DIR" ls-files -z --cached --others --exclude-standard \
     | (cd "$REPO_DIR" && tar --null -T - -cf -) \
-    | tar -xf - -C "$context/candidate/apip-plugins"
-  log "candidate $(basename "$BUNDLE") on veecode/kong:$APIP_VERSION"
+    | tar -xf - -C "$context/install/candidate/apip-plugins"
+  log "candidate $(basename "$BUNDLE") on Kong $APIP_VERSION"
 else
-  echo "$BUNDLE" >"$context/candidate/VERSION"
-  log "published apip-plugins $BUNDLE on veecode/kong:$APIP_VERSION"
+  echo "$BUNDLE" >"$context/install/candidate/VERSION"
+  log "published apip-plugins $BUNDLE on Kong $APIP_VERSION"
 fi
 
-if ! docker build --progress=plain --build-arg APIP_VERSION="$APIP_VERSION" -t "$IMAGE" "$context" >"$context/build.log" 2>&1; then
-  grep -vE '^#[0-9]+ (sha256|DONE|CACHED|\[internal\])' "$context/build.log" | tail -n 40 >&2
-  fail "installing the bundle failed"
-fi
+build "building docker-kong's plugin install stage" "${kong_args[@]}" --target base \
+  -f "$docker_kong/Dockerfile.plugins.rhel10" -t "$BASE_IMAGE" --load "$docker_kong"
+build "installing the bundle" --build-arg "BASE_IMAGE=$BASE_IMAGE" \
+  --output "type=local,dest=$context/out" "$context/install"
 
-mapfile -t plugins < <(docker run --rm --entrypoint cat "$IMAGE" /apip-plugins.txt)
+mapfile -t plugins <"$context/out/apip-plugins.txt"
 log "plugins in the set: ${plugins[*]:-none}"
 
 config='{"_format_version":"3.0","services":[{"name":"smoke","url":"http://127.0.0.1:8001/status","routes":[]}]}'
@@ -59,44 +91,64 @@ for name in "${plugins[@]}"; do
 done
 echo "$config" >"$context/kong.json"
 chmod 644 "$context/kong.json"
-
 enabled=$(IFS=,; echo "bundled${plugins[*]:+,${plugins[*]}}")
-container=$(docker run -d \
-  -e KONG_DATABASE=off \
-  -e KONG_DECLARATIVE_CONFIG=/smoke/kong.json \
-  -e KONG_PLUGINS="$enabled" \
-  -e KONG_PROXY_LISTEN=0.0.0.0:8000 \
-  -e KONG_ADMIN_LISTEN=0.0.0.0:8001 \
-  -v "$context/kong.json:/smoke/kong.json:ro" \
-  -p 127.0.0.1::8000 -p 127.0.0.1::8001 \
-  "$IMAGE" kong docker-start)
-proxy="http://$(docker port "$container" 8000/tcp | head -n 1)"
-admin="http://$(docker port "$container" 8001/tcp | head -n 1)"
 
-for _ in $(seq 60); do
-  curl -fs "$admin/status" >/dev/null 2>&1 && break
-  [[ "$(docker inspect -f '{{.State.Running}}' "$container")" == true ]] || { docker logs "$container" >&2; fail "Kong exited"; }
-  sleep 1
-done
-curl -fs "$admin/status" >/dev/null || { docker logs "$container" >&2; fail "Kong did not become ready"; }
-log "Kong started with KONG_PLUGINS=$enabled"
+run_variant() {
+  local variant=$1 dockerfile image="apip-plugins-smoke:$1"
+  case $variant in
+    regular) dockerfile=Dockerfile.rhel10 ;;
+    distroless) dockerfile=Dockerfile.distroless.rhel10 ;;
+    *) fail "unknown variant '$variant' (regular, distroless)" ;;
+  esac
 
-failures=0
-for name in "${plugins[@]}"; do
-  curl -fs "$admin/plugins/enabled" | jq -e --arg n "$name" '.enabled_plugins | index($n)' >/dev/null \
-    || { log "FAIL: $name is not in /plugins/enabled"; failures=$((failures + 1)); continue; }
-  want=$(jq -r '.expect_status' "$SMOKE_DIR/cases/$name.json")
-  got=$(curl -s -o /dev/null -w '%{http_code}' "$proxy/smoke/$name")
-  if [[ "$got" == "$want" ]]; then
-    log "ok   $name: GET /smoke/$name -> $got"
-  else
-    log "FAIL $name: GET /smoke/$name -> $got, want $want"
-    failures=$((failures + 1))
+  build "building the $variant image" "${kong_args[@]}" --build-arg "APIP_PLUGINS_VERSION=$(cat "$context/out/apip-plugins.version")" \
+    --build-context "apip-plugins=$context/out/tree" \
+    -f "$docker_kong/$dockerfile" -t "$image" --load "$docker_kong"
+
+  container=$(docker run -d \
+    -e KONG_DATABASE=off \
+    -e KONG_DECLARATIVE_CONFIG=/smoke/kong.json \
+    -e KONG_PLUGINS="$enabled" \
+    -e KONG_PROXY_LISTEN=0.0.0.0:8000 \
+    -e KONG_ADMIN_LISTEN=0.0.0.0:8001 \
+    -v "$context/kong.json:/smoke/kong.json:ro" \
+    -p 127.0.0.1::8000 -p 127.0.0.1::8001 \
+    "$image")
+  local proxy admin
+  proxy="http://$(docker port "$container" 8000/tcp | head -n 1)"
+  admin="http://$(docker port "$container" 8001/tcp | head -n 1)"
+
+  for _ in $(seq 60); do
+    curl -fs "$admin/status" >/dev/null 2>&1 && break
+    [[ "$(docker inspect -f '{{.State.Running}}' "$container")" == true ]] || { docker logs "$container" >&2; fail "$variant: Kong exited"; }
+    sleep 1
+  done
+  curl -fs "$admin/status" >/dev/null || { docker logs "$container" >&2; fail "$variant: Kong did not become ready"; }
+  log "$variant: Kong started with KONG_PLUGINS=$enabled"
+
+  local failures=0 name want got
+  for name in "${plugins[@]}"; do
+    curl -fs "$admin/plugins/enabled" | jq -e --arg n "$name" '.enabled_plugins | index($n)' >/dev/null \
+      || { log "FAIL $variant: $name is not in /plugins/enabled"; failures=$((failures + 1)); continue; }
+    want=$(jq -r '.expect_status' "$SMOKE_DIR/cases/$name.json")
+    got=$(curl -s -o /dev/null -w '%{http_code}' "$proxy/smoke/$name")
+    if [[ "$got" == "$want" ]]; then
+      log "ok   $variant: $name: GET /smoke/$name -> $got"
+    else
+      log "FAIL $variant: $name: GET /smoke/$name -> $got, want $want"
+      failures=$((failures + 1))
+    fi
+  done
+
+  if docker logs "$container" 2>&1 | grep -E '\[(error|crit|alert|emerg)\]' >&2; then
+    fail "$variant: Kong logged errors"
   fi
-done
+  [[ $failures -eq 0 ]] || fail "$variant: $failures plugin(s) failed"
+  docker rm -f "$container" >/dev/null
+  container=""
+}
 
-if docker logs "$container" 2>&1 | grep -E '\[(error|crit|alert|emerg)\]' >&2; then
-  fail "Kong logged errors"
-fi
-[[ $failures -eq 0 ]] || fail "$failures plugin(s) failed"
-log "passed: ${#plugins[@]} plugin(s) on veecode/kong:$APIP_VERSION"
+for variant in $SMOKE_VARIANTS; do
+  run_variant "$variant"
+done
+log "passed: ${#plugins[@]} plugin(s) on Kong $APIP_VERSION ($SMOKE_VARIANTS)"

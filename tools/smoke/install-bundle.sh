@@ -1,26 +1,25 @@
 #!/bin/bash
-# Runs in the builder stage. Installs the bundle from /candidate and applies
-# the install guards of ADR-0011 and PDR-0004. Writes the Kong plugin names in
-# the set to /apip-plugins.txt.
+# Runs in the `base` stage of docker-kong's Dockerfile.plugins.rhel10. Installs
+# the bundle from /candidate with docker-kong's own apip-plugins-install, which
+# applies the ADR-0011 install guards and exports the added files to /out, as
+# the APIP image build does. Then applies the PDR-0004 and PDR-0007 guards and
+# writes the Kong plugin names in the set to /apip-plugins.txt and the bundle
+# version to /apip-plugins.version.
 #
 # /candidate holds either a VERSION file naming a published version, or a
-# rockspec plus apip-plugins/, a copy of this repo. A rockspec is installed
-# with `luarocks build` from a git repo made of that copy, so luarocks fetches
-# and lays out the source exactly as it does for a published rock.
-#
-# Compares with bash and comm only: the image has no diff.
+# rockspec plus apip-plugins/, a copy of this repo. A rockspec is served from a
+# local rocks server and points at a git repo made of that copy, so
+# `luarocks install apip-plugins <version>` fetches and lays out the source
+# exactly as it does for a published rock.
 
 set -euo pipefail
 export LC_ALL=C
 
 candidate="$1"
 rocks_dir=/usr/local/lib/luarocks/rocks-5.1
-rocks() { luarocks list --porcelain --tree system | cut -f1,2 | sort; }
-
-rocks >/tmp/rocks-before
 
 if [[ -f "$candidate/VERSION" ]]; then
-  luarocks install --tree system apip-plugins "$(cat "$candidate/VERSION")"
+  version=$(cat "$candidate/VERSION")
 else
   spec=$(ls "$candidate"/*.rockspec)
   repo="$candidate/apip-plugins"
@@ -31,21 +30,22 @@ else
   [[ -z "$tag" ]] || git -C "$repo" tag "$tag"
   sed -i -E "s|^( *url = )\"git\+https://github.com/veecode-gateway/apip-plugins.git\"|\1\"git+file://$repo\"|" "$spec"
   grep -q "git+file://$repo" "$spec" || { echo "could not point $spec at the local copy" >&2; exit 1; }
-  luarocks build --tree system "$spec"
+  version=$(sed -nE 's/^version = "([^"]+)".*/\1/p' "$spec")
+
+  # Written by hand: the luarocks-admin the Kong RPM ships does not run.
+  server="$candidate/server"
+  mkdir "$server"
+  cp "$spec" "$server/"
+  echo "commands = {} modules = {} repository = { [\"apip-plugins\"] = { [\"$version\"] = { { arch = \"rockspec\" } } } }" \
+    | tee "$server/manifest" >"$server/manifest-5.1"
+  echo "rocks_servers = { \"file://$server\", \"https://luarocks.org\" }" >"$candidate/luarocks-config.lua"
+  export LUAROCKS_CONFIG="$candidate/luarocks-config.lua"
 fi
 
-rocks >/tmp/rocks-after
+apip-plugins-install "$version" /out
+echo "$version" >/apip-plugins.version
 
 fail=0
-
-# A rock Kong ships must keep exactly its versions: no replacement, no second copy.
-cut -f1 /tmp/rocks-before | sort -u >/tmp/kong-rock-names
-join -t $'\t' /tmp/kong-rock-names /tmp/rocks-after >/tmp/kong-rocks-after
-if [[ "$(cat /tmp/rocks-before)" != "$(cat /tmp/kong-rocks-after)" ]]; then
-  echo "GUARD: the bundle changed rocks Kong already ships (before, then after):" >&2
-  comm -3 /tmp/rocks-before /tmp/kong-rocks-after >&2
-  fail=1
-fi
 
 # The meta-rock is only its pins: it must not install this repo's files.
 extra=$(find "$rocks_dir/apip-plugins" -type f ! -name '*.rockspec' ! -name rock_manifest)
@@ -55,19 +55,29 @@ if [[ -n "$extra" ]]; then
   fail=1
 fi
 
+# A plugin rock installs Kong plugins and nothing else. One rock may hold
+# several coupled plugins (PDR-0007), so the plugin names come from its handler
+# modules, not from the rock name.
 : >/apip-plugins.txt
-for rock in $(comm -13 /tmp/rocks-before /tmp/rocks-after | cut -f1 | grep '^apip-plugin-' || true); do
-  name="${rock#apip-plugin-}"
-  echo "$name" >>/apip-plugins.txt
-  bad=$(luarocks show --tree system --modules "$rock" | grep -v "^kong\.plugins\.${name}\." || true)
+for rock in $(ls "/out$rocks_dir" | grep '^apip-plugin-' || true); do
+  modules=$(luarocks show --tree system --modules "$rock")
+  bad=$(grep -vE '^kong\.plugins\.[^.]+\.' <<<"$modules" || true)
   if [[ -n "$bad" ]]; then
-    echo "GUARD: $rock installs modules outside kong.plugins.$name.*:" >&2
+    echo "GUARD: $rock installs modules outside kong.plugins.<name>.*:" >&2
     echo "$bad" >&2
     fail=1
   fi
+  names=$(sed -nE 's/^kong\.plugins\.([^.]+)\.handler$/\1/p' <<<"$modules")
+  if [[ -z "$names" ]]; then
+    echo "GUARD: $rock installs no kong.plugins.<name>.handler module" >&2
+    fail=1
+  fi
+  for dir in $(sed -nE 's/^kong\.plugins\.([^.]+)\..*/\1/p' <<<"$modules" | sort -u); do
+    grep -qx "$dir" <<<"$names" || { echo "GUARD: $rock installs kong.plugins.$dir.* without a handler" >&2; fail=1; }
+  done
+  [[ -z "$names" ]] || echo "$names" >>/apip-plugins.txt
 done
+sort -u -o /apip-plugins.txt /apip-plugins.txt
 
-echo "rocks added by the bundle:"
-comm -13 /tmp/rocks-before /tmp/rocks-after
 echo "plugins in the set: $(tr '\n' ' ' </apip-plugins.txt)"
 exit "$fail"

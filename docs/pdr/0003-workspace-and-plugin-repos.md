@@ -21,7 +21,10 @@ Plugin work also has its own rules: its own changelogs ([PDR-0006](0006-changelo
    git clone git@github.com:veecode-gateway/apip-plugin-mtls-auth.git plugins/apip-plugin-mtls-auth
    ```
 
-2. **Plugin work starts in apip-plugins** (or inside a plugin repo), never in apip-parent. apip-plugins' [CLAUDE.md](../../CLAUDE.md) sets the rules for those sessions. Claude Code also loads apip-parent's CLAUDE.md, because it is a parent directory; apip-plugins' CLAUDE.md states that plugin work never edits apip-parent files or changelogs, and apip-parent's CLAUDE.md says the same in its apip-plugins section.
+2. **Plugin work follows apip-plugins' rules**, set by its [CLAUDE.md](../../CLAUDE.md), wherever the session started. Starting it in apip-plugins (or inside a plugin repo) is suggested, to keep the session's context on plugins, but not required. Claude Code also loads apip-parent's CLAUDE.md, because it is a parent directory; apip-plugins' CLAUDE.md states that plugin work never edits apip-parent files or changelogs, and apip-parent's CLAUDE.md says the same in its apip-plugins section.
+
+   *Note, 2026-11-30:* this decision first required plugin work to start in apip-plugins, never in apip-parent; that is now a suggestion. The rule that plugin work never edits apip-parent files is unchanged.
+
 3. **Every plugin repo has the same shape:**
 
    ```pre

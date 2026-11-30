@@ -166,7 +166,7 @@ OpenID Connect relying party and bearer-token validation (JWT or introspection),
 
 **Before inclusion:**
 
-- [x] Fork into `veecode-gateway` as `apip-plugin-oidc` (2026-11-30): default branch `main`, `v*` tag protection, upstream remote `upstream-oidc`; clone it into `plugins/`. Its `release.yml` needs the org secret `LUAROCKS_API_KEY` to be visible to it.
+- [x] Fork into `veecode-gateway` as `apip-plugin-oidc` (2026-11-30): default branch `main`, `v*` tag protection, upstream remote `upstream-oidc`; cloned into `plugins/`. The org secret `LUAROCKS_API_KEY` is visible to every repo in the org.
 - [ ] Pin `lua-resty-openidc == 1.8.0-1` and `lua-resty-jwt == 0.2.3-0` (the version Kong ships, see [lua-resty-jwt](#lua-resty-jwt)) in the rockspec; flip the `ssl_verify` default to verify; make the globals local.
 - [ ] Run the existing test suite on the APIP image; add tests for the flows we document.
 - [ ] Rename the rock to `apip-plugin-oidc`; publish `1.4.0.1-1` (tag `v1.4.0.1`).

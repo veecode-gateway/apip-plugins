@@ -16,13 +16,13 @@
    - The rock installs nothing but its rockspec. luarocks installs as docs every `README*`, `LICENSE*`, `COPYING*` and `*.md` file in the build directory (`install_default_docs` in `luarocks/build.lua`), so `source.dir` is `apip-plugins/rock`, a directory that holds none. Versions `0.0.0-1` and `0.1.0-1` lacked this and installed this repo's Markdown files and `LICENSE` into the image. The bundle smoke test fails if the rock installs anything else.
 2. **Rules for a rock in the set.** Every plugin rock must:
    - be pure Lua (`builtin` build type, no compiler);
-   - install modules under `kong.plugins.<name>.*` only ([PDR-0002](0002-naming-and-versioning.md)), for each Kong plugin it holds: one, or a coupled set ([PDR-0007](0007-coupled-plugins-share-a-repo.md));
+   - install modules under `kong.plugins.apip-<base>.*` only ([PDR-0002](0002-naming-and-versioning.md)), for each Kong plugin it holds: one, or a coupled set ([PDR-0007](0007-coupled-plugins-share-a-repo.md));
    - pin every dependency to an exact rock version with its revision (`"lua-resty-jwt == 0.2.3-0"`), and only to libraries that do not replace a rock Kong already ships. The APIP build fails if installing the set adds or changes a rock that was already installed, and apip-parent's SBOM generator fails on any looser pin (ADR-0011 decision 6), because only an exact pin tells it what the build installs;
    - not bring library modules whose names clash with modules already in the APIP image;
    - pass its tests on the APIP version the set targets ([PDR-0005](0005-plugin-testing.md)).
-3. **Plugins are opt-in.** Nothing is added to Kong's `bundled` list; operators enable each plugin with `KONG_PLUGINS=bundled,<name>,…`.
+3. **Plugins are opt-in.** Nothing is added to Kong's `bundled` list; operators enable each plugin with `KONG_PLUGINS=bundled,apip-<base>,…`.
 4. **One publisher: the luarocks.org account [`veecode`](https://luarocks.org/modules/veecode).** All rocks, the meta-rock and every plugin, are published by one reusable workflow, [`publish-rock.yml`](../../.github/workflows/publish-rock.yml), with the `veecode-gateway` org secret `LUAROCKS_API_KEY`. Nobody uploads by hand. On a pushed `vX.Y.Z` tag the workflow:
-   1. finds the single rockspec named `<package>-X.Y.Z-<rev>.rockspec`, and checks that its package is `apip-plugins` or `apip-plugin-<name>` and that its `source.tag` is the pushed tag;
+   1. finds the single rockspec named `<package>-X.Y.Z-<rev>.rockspec`, and checks that its package is `apip-plugins` or `apip-plugin-<base>` and that its `source.tag` is the pushed tag;
    2. runs `luarocks lint`, `luarocks pack` and `luarocks upload`;
    3. attaches the same `.src.rock` to the GitHub release for the tag, creating the release if needed.
 

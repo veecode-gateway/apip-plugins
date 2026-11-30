@@ -30,8 +30,8 @@ Both are built to be overridden. `PONGO_DOCKER_FILE` selects another Dockerfile,
 
    | Level | Where | What | Gate for |
    | --- | --- | --- | --- |
-   | Unit and integration | Plugin repo, `spec/<name>/` | busted specs through the adapter: schema validation, handler behaviour with `helpers.start_kong`, both `postgres` and `off` (DB-less) strategies; luacheck | Every push and PR (`test.yml`), and every plugin tag |
-   | Regression | Plugin repo | A spec for each security or ordering bug we fix (for example the `mtls-acl` spoofed-header case) | Same as above; never deleted |
+   | Unit and integration | Plugin repo, `spec/apip-<base>/` | busted specs through the adapter: schema validation, handler behaviour with `helpers.start_kong`, both `postgres` and `off` (DB-less) strategies; luacheck | Every push and PR (`test.yml`), and every plugin tag |
+   | Regression | Plugin repo | A spec for each security or ordering bug we fix (for example the `apip-mtls-acl` spoofed-header case) | Same as above; never deleted |
    | Bundle smoke | This repo | Build both APIP images (regular and distroless) with the candidate `apip-plugins` rockspec, using docker-kong's own Dockerfiles and install script; start Kong with every plugin in the set enabled and configured; send one request per plugin | Every bundle release ([PDR-0004](0004-bundle-and-publishing.md)) |
 
 3. **Who runs Kong, and for what** (added 2026-11-30). Three places start a Kong with plugins, and each answers one question:

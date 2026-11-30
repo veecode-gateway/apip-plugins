@@ -18,7 +18,7 @@ Plugin work also has its own rules: its own changelogs ([PDR-0006](0006-changelo
 1. **Plugin repos are cloned under `apip-plugins/plugins/<repo>/`**, gitignored by apip-plugins. The directory name is the repo name ([PDR-0002](0002-naming-and-versioning.md)):
 
    ```bash
-   git clone git@github.com:veecode-gateway/apip-plugin-mtls-auth.git plugins/apip-plugin-mtls-auth
+   git clone git@github.com:veecode-gateway/apip-plugin-mtls.git plugins/apip-plugin-mtls
    ```
 
 2. **Plugin work follows apip-plugins' rules**, set by its [CLAUDE.md](../../CLAUDE.md), wherever the session started. Starting it in apip-plugins (or inside a plugin repo) is suggested, to keep the session's context on plugins, but not required. Claude Code also loads apip-parent's CLAUDE.md, because it is a parent directory; apip-plugins' CLAUDE.md states that plugin work never edits apip-parent files or changelogs, and apip-parent's CLAUDE.md says the same in its apip-plugins section.
@@ -28,10 +28,10 @@ Plugin work also has its own rules: its own changelogs ([PDR-0006](0006-changelo
 3. **Every plugin repo has the same shape:**
 
    ```pre
-   apip-plugin-<name>/
-   ├── kong/plugins/<name>/        # handler.lua, schema.lua, other modules
-   ├── spec/<name>/                # busted specs (PDR-0005)
-   ├── apip-plugin-<name>-<version>-1.rockspec
+   apip-plugin-<base>/
+   ├── kong/plugins/apip-<base>/   # handler.lua, schema.lua, other modules
+   ├── spec/apip-<base>/           # busted specs (PDR-0005)
+   ├── apip-plugin-<base>-<version>-1.rockspec
    ├── .pongo/pongorc              # Pongo dependencies (postgres, …)
    ├── .github/workflows/
    │   ├── test.yml                # Pongo tests on push and PR
@@ -42,7 +42,7 @@ Plugin work also has its own rules: its own changelogs ([PDR-0006](0006-changelo
    └── NOTICE                      # when upstream has one, or we add attribution
    ```
 
-   Coupled plugins share one such repo, with a `kong/plugins/<name>/` and a `spec/<name>/` for each ([PDR-0007](0007-coupled-plugins-share-a-repo.md)).
+   Coupled plugins share one such repo, with a `kong/plugins/apip-<base>/` and a `spec/apip-<base>/` for each ([PDR-0007](0007-coupled-plugins-share-a-repo.md)).
 
 4. **Each plugin repo owns its CI and its releases** (added 2026-11-30). Its own `test.yml` runs on its pushes and pull requests, and its own `release.yml` publishes its rock when a `v*` tag is pushed there. Nothing in apip-plugins or in another plugin repo triggers, orders or gates them, and a plugin release does not wait for a bundle release. The two workflows call apip-plugins' reusable `test-plugin.yml` and `publish-rock.yml`, so the Pongo adapter and the publishing checks are the same everywhere ([PDR-0004](0004-bundle-and-publishing.md), [PDR-0005](0005-plugin-testing.md)); what runs, and when, is the plugin repo's.
 5. **Forks carry our code and keep track of upstream:**

@@ -8,16 +8,16 @@ Upstream heads below are the ones last reviewed (2026-11-28). "Ahead / behind" c
 
 | Component | Kind | Kong plugin name | Recommendation | Main blocker |
 | --- | --- | --- | --- | --- |
-| [`mtls-auth`](#mtls-auth) | Plugin (fork) | `mtls-auth` | Included | None: in `apip-plugin-mtls` `1.0.0.2-1` |
-| [`mtls-acl`](#mtls-acl) | Plugin (fork) | `mtls-acl` | Included | None: ACL bypass fixed in `apip-plugin-mtls` `1.0.0.2-1` |
-| [`oidc`](#oidc) | Plugin (fork needed) | `oidc` | Include after fork | Archived upstream; pins an obsolete openidc |
-| [`oidc-acl`](#oidc-acl) | Plugin (fork) | `oidc-acl` | Include after rewrite | Trusts a spoofable header; Keycloak-only |
+| [`mtls-auth`](#mtls-auth) | Plugin (fork) | `apip-mtls-auth` | Included | None: in `apip-plugin-mtls` `1.0.0.2-1` |
+| [`mtls-acl`](#mtls-acl) | Plugin (fork) | `apip-mtls-acl` | Included | None: ACL bypass fixed in `apip-plugin-mtls` `1.0.0.2-1` |
+| [`oidc`](#oidc) | Plugin (fork needed) | `apip-oidc` | Include after fork | Archived upstream; pins an obsolete openidc |
+| [`oidc-acl`](#oidc-acl) | Plugin (fork) | `apip-oidc-acl` | Include after rewrite | Trusts a spoofable header; Keycloak-only |
 | [`lua-resty-openidc`](#lua-resty-openidc) | Library (upstream) | n/a | Include with `oidc` | 1.9.x blocked by Kong's dependency pins |
 | [`lua-resty-jwt`](#lua-resty-jwt) | Library (upstream) | n/a | Include with `oidc` | Version choice, module-name clashes |
-| [`kong-spec-expose`](#kong-spec-expose) | Plugin (fork needed) | `kong-spec-expose` | Optional | `ssl_verify` hard-coded off |
-| [`late-file-log`](#late-file-log) | Plugin (ours) | `late-file-log` | Optional | No rockspec; drifts from core `file-log` |
-| [`kong-rhsso`](#kong-rhsso) | Plugin (fork) | `kong-rhsso` | Not planned | No license |
-| [`kong-oracle-idcs`](#kong-oracle-idcs) | Plugin (fork needed) | `kong-oracle-idcs` | Not planned | `ssl_verify` hard-coded off; no cache |
+| [`kong-spec-expose`](#kong-spec-expose) | Plugin (fork needed) | `apip-spec-expose` | Optional | `ssl_verify` hard-coded off |
+| [`late-file-log`](#late-file-log) | Plugin (ours) | `apip-late-file-log` | Optional | No rockspec; drifts from core `file-log` |
+| [`kong-rhsso`](#kong-rhsso) | Plugin (fork) | `apip-rhsso` | Not planned | No license |
+| [`kong-oracle-idcs`](#kong-oracle-idcs) | Plugin (fork needed) | `apip-oracle-idcs` | Not planned | `ssl_verify` hard-coded off; no cache |
 
 ## Migration plan
 
@@ -87,7 +87,7 @@ Starts only after the pilot. Each plugin follows the same path, in this order:
 3. [`oidc-acl`](#oidc-acl): depends on the `oidc` patch, and under PDR-0007 lives in `apip-plugin-oidc` with it.
 4. The optional ones, [`kong-spec-expose`](#kong-spec-expose) and [`late-file-log`](#late-file-log), only if a user needs them.
 
-The repo and rock names in the per-plugin checklists below predate PDR-0007: `mtls-acl` ships in `apip-plugin-mtls` and `oidc-acl` in `apip-plugin-oidc`, with no rock of their own.
+The per-plugin sections below use upstream's plugin names; ours are `apip-<base>` (summary table, [PDR-0002](docs/pdr/0002-naming-and-versioning.md)). The repo and rock names in the per-plugin checklists below predate PDR-0007: `mtls-acl` ships in `apip-plugin-mtls` and `oidc-acl` in `apip-plugin-oidc`, with no rock of their own.
 
 Transfer each fork from `veecode-platform` (`kong-plugin-mtls-acl`, `kong-plugin-oidc-acl`, `kong-plugin-late-file-log`) when its turn comes, renamed to `apip-plugin-<name>`; new forks (`oidc`, `kong-spec-expose`) are created with that name. `kong-rhsso` stays where it is (not planned).
 
@@ -142,7 +142,9 @@ Allows or denies requests by a certificate attribute (typically the CN) that `mt
 - [x] Read the certificate data from `kong.ctx.shared` instead of a request header: `mtls-auth` records each header it sets in `kong.ctx.shared.mtls_auth_headers`, and `mtls-acl` looks up `certificate_header_name` there. No schema change; it answers 403 when `mtls-auth` did not set that header on the request.
 - [x] Rename the `apip-plugin-mtls-auth` repo and rock to `apip-plugin-mtls`, add `mtls-acl` to it, and publish `1.0.0.2-1` (tag `v1.0.0.2`): [luarocks.org](https://luarocks.org/modules/veecode/apip-plugin-mtls), [release](https://github.com/veecode-gateway/apip-plugin-mtls/releases/tag/v1.0.0.2), 2026-11-30.
 - [x] Release `apip-plugins` `0.2.0` with `apip-plugin-mtls` `1.0.0.2-1` (2026-11-30).
-- [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` from `0.1.1-1` to `0.2.0-1` (apip-parent work, its own session).
+- [ ] Rename the Kong plugins to `apip-mtls-auth` and `apip-mtls-acl` ([PDR-0002](docs/pdr/0002-naming-and-versioning.md), amended 2026-11-30) and publish `apip-plugin-mtls` `1.0.0.3-1` (tag `v1.0.0.3`).
+- [ ] Release `apip-plugins` `0.3.0` with `apip-plugin-mtls` `1.0.0.3-1`; rename the smoke cases to `apip-mtls-auth.json` and `apip-mtls-acl.json`.
+- [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` from `0.1.1-1` to `0.3.0-1`, skipping `0.2.0`, so no APIP release ships the old plugin names (apip-parent work, its own session).
 - [ ] Withdraw the orphaned `apip-plugin-mtls-auth` `1.0.0.1-1` from luarocks.org once no bundle version in use pins it (`apip-plugins` `0.1.1` does, and docker-kong pins `0.1.1-1` until the item above is done); record it in `CHANGELOG.md`.
 
 ### oidc

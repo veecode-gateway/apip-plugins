@@ -8,8 +8,8 @@ Upstream heads below are the ones last reviewed (2026-11-28). "Ahead / behind" c
 
 | Component | Kind | Kong plugin name | Recommendation | Main blocker |
 | --- | --- | --- | --- | --- |
-| [`mtls-auth`](#mtls-auth) | Plugin (fork) | `mtls-auth` | Include (pilot) | None: `1.0.0.1-1` published |
-| [`mtls-acl`](#mtls-acl) | Plugin (fork) | `mtls-acl` | Include after fix | ACL bypass from inverted priority: fixed on a branch, not released |
+| [`mtls-auth`](#mtls-auth) | Plugin (fork) | `mtls-auth` | Included | None: in `apip-plugin-mtls` `1.0.0.2-1` |
+| [`mtls-acl`](#mtls-acl) | Plugin (fork) | `mtls-acl` | Included | None: ACL bypass fixed in `apip-plugin-mtls` `1.0.0.2-1` |
 | [`oidc`](#oidc) | Plugin (fork needed) | `oidc` | Include after fork | Archived upstream; pins an obsolete openidc |
 | [`oidc-acl`](#oidc-acl) | Plugin (fork) | `oidc-acl` | Include after rewrite | Trusts a spoofable header; Keycloak-only |
 | [`lua-resty-openidc`](#lua-resty-openidc) | Library (upstream) | n/a | Include with `oidc` | 1.9.x blocked by Kong's dependency pins |
@@ -82,7 +82,7 @@ No APIP release ships the set before these criteria are met.
 
 Starts only after the pilot. Each plugin follows the same path, in this order:
 
-1. [`mtls-acl`](#mtls-acl): fix the priority bug first. It is coupled to `mtls-auth`, so under [PDR-0007](docs/pdr/0007-coupled-plugins-share-a-repo.md) it joins that repo, renamed `apip-plugin-mtls`.
+1. [`mtls-acl`](#mtls-acl): fix the priority bug first. It is coupled to `mtls-auth`, so under [PDR-0007](docs/pdr/0007-coupled-plugins-share-a-repo.md) it joins that repo, renamed `apip-plugin-mtls`. Done 2026-11-30, in `apip-plugins` `0.2.0`; only the withdrawal of the old rock remains.
 2. [`oidc`](#oidc), with its [libraries](#libraries-referenced-not-forked): the first plugin to pin libraries.
 3. [`oidc-acl`](#oidc-acl): depends on the `oidc` patch, and under PDR-0007 lives in `apip-plugin-oidc` with it.
 4. The optional ones, [`kong-spec-expose`](#kong-spec-expose) and [`late-file-log`](#late-file-log), only if a user needs them.
@@ -100,9 +100,8 @@ Authenticates clients by their TLS client certificate and forwards certificate d
 | | |
 | --- | --- |
 | Upstream | `callistaenterprise/kong-plugin-mtls-auth` @ `7007140b50ee` (2023-04-14), no tags, quiet since 2023 |
-| Our fork | `veecode-gateway/apip-plugin-mtls-auth` @ `fc10147ec680` (2026-11-29), moved from `veecode-platform/kong-plugin-mtls-auth` |
-| Ahead / behind | 6 / 0 |
-| Published rock | `apip-plugin-mtls-auth` `1.0.0.1-1` |
+| Our fork | `veecode-gateway/apip-plugin-mtls` (2026-11-30), shared with `mtls-acl`; was `apip-plugin-mtls-auth`, moved from `veecode-platform/kong-plugin-mtls-auth` |
+| Published rock | `apip-plugin-mtls` `1.0.0.2-1` (before: `apip-plugin-mtls-auth` `1.0.0.1-1`) |
 | License | Apache-2.0 |
 
 **Our patches:** ported to the Kong 3.x plugin API (upstream uses `BasePlugin`, removed in Kong 3.0, so upstream does not load on 3.x); priority changed from 975 to 1601.
@@ -123,26 +122,28 @@ Allows or denies requests by a certificate attribute (typically the CN) that `mt
 | | |
 | --- | --- |
 | Upstream | `callistaenterprise/kong-plugin-mtls-acl` @ `c2ce6a13bf48` (2023-04-14), no tags, quiet since 2023 |
-| Our fork | `veecode-platform/kong-plugin-mtls-acl` @ `5ca6c6a6c84b` (2024-02-23) |
-| Ahead / behind | 1 / 0 |
+| Our fork | `veecode-gateway/apip-plugin-mtls`, shared with `mtls-auth`; history merged from `veecode-platform/kong-plugin-mtls-acl` @ `5ca6c6a6c84b` (2024-02-23) |
+| Published rock | `apip-plugin-mtls` `1.0.0.2-1` |
 | License | Apache-2.0 |
 
-**Our patches:** same Kong 3.x port; priority changed from 950 to 1602.
+**Our patches:** same Kong 3.x port; reads the certificate value from `kong.ctx.shared`, where `mtls-auth` puts it; priority 950, as upstream.
 
-**Known issues:**
+**Known issues (fixed in `1.0.0.2`):**
 
 - **ACL bypass (confirmed by a spec, 2026-11-30).** Kong runs higher priorities first, so `mtls-acl` (1602) runs before `mtls-auth` (1601) and reads the CN header as the client sent it, before `mtls-auth` overwrites it. A client with a valid certificate that is not allowed sends an allowed value and gets a 200; an allowed client that sends no header gets a 403, so the pair never worked as configured. Upstream's order (auth 975, then ACL 950) was correct.
 - A leftover `MtlsAcl:new` calls `super`, which no longer exists (never called, but dead).
 
 **Before inclusion:**
 
-The first three items are done on the `feat/mtls-acl` branch of the plugin repo (2026-11-30), not merged yet: 42/42 specs pass locally (arm64, `postgres` and `off`).
+42/42 specs pass locally (arm64) and in CI (amd64), on `postgres` and `off` (2026-11-30).
 
 - [x] Write a regression test that sends a spoofed CN header with a valid, non-allowed certificate (`spec/mtls/10-acl_spec.lua`, both plugins on one route).
 - [x] Set the priority below `mtls-auth`; remove dead code. Back to upstream's 950.
 - [x] Read the certificate data from `kong.ctx.shared` instead of a request header: `mtls-auth` records each header it sets in `kong.ctx.shared.mtls_auth_headers`, and `mtls-acl` looks up `certificate_header_name` there. No schema change; it answers 403 when `mtls-auth` did not set that header on the request.
-- [ ] Rename the `apip-plugin-mtls-auth` repo and rock to `apip-plugin-mtls`, add `mtls-acl` to it, and publish `1.0.0.2-1` (tag `v1.0.0.2`).
-- [ ] Withdraw the orphaned `apip-plugin-mtls-auth` `1.0.0.1-1` from luarocks.org once no bundle version in use pins it (`apip-plugins` `0.1.1` does); record it in `CHANGELOG.md`.
+- [x] Rename the `apip-plugin-mtls-auth` repo and rock to `apip-plugin-mtls`, add `mtls-acl` to it, and publish `1.0.0.2-1` (tag `v1.0.0.2`): [luarocks.org](https://luarocks.org/modules/veecode/apip-plugin-mtls), [release](https://github.com/veecode-gateway/apip-plugin-mtls/releases/tag/v1.0.0.2), 2026-11-30.
+- [x] Release `apip-plugins` `0.2.0` with `apip-plugin-mtls` `1.0.0.2-1` (2026-11-30).
+- [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` from `0.1.1-1` to `0.2.0-1` (apip-parent work, its own session).
+- [ ] Withdraw the orphaned `apip-plugin-mtls-auth` `1.0.0.1-1` from luarocks.org once no bundle version in use pins it (`apip-plugins` `0.1.1` does, and docker-kong pins `0.1.1-1` until the item above is done); record it in `CHANGELOG.md`.
 
 ### oidc
 

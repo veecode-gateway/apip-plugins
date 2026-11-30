@@ -38,4 +38,4 @@ Each plugin in the set needs `cases/<kong plugin name>.json`; the smoke test fai
 { "config": {}, "expect_status": 401 }
 ```
 
-`config` is the plugin configuration on its route. The route's service is Kong's own `/status` endpoint, so a request the plugin lets through gets 200. The request is a plain `GET` over HTTP with no credentials; pick a `config` and `expect_status` that show the plugin ran (`mtls-auth` rejects a request without a client certificate with 401).
+`config` is the plugin configuration on its route. The route's service is Kong's own `/status` endpoint, so a request the plugin lets through gets 200. The request is a plain `GET` over HTTP with no credentials; pick a `config` and `expect_status` that show the plugin ran (`mtls-auth` rejects a request without a client certificate with 401; `mtls-acl` rejects one that `mtls-auth` read no certificate value for with 403).

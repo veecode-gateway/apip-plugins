@@ -32,7 +32,7 @@ dependencies = {
   "lua >= 5.1",
   -- One line per plugin rock, exact version, with a comment on why it is in
   -- the set or pinned there.
-  "apip-plugin-mtls-auth == 1.0.0.1-1",  -- mTLS client auth (Enterprise-only in Kong)
+  "apip-plugin-mtls == 1.0.0.2-1",  -- mtls-auth and mtls-acl: mTLS client auth (Enterprise-only in Kong) and its ACL
 }
 
 build = {

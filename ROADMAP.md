@@ -173,14 +173,14 @@ OpenID Connect relying party and bearer-token validation (JWT or introspection),
 - [x] Pin `lua-resty-openidc == 1.8.0-1` and `lua-resty-jwt == 0.2.3-0` (the version Kong ships, see [lua-resty-jwt](#lua-resty-jwt)) in the rockspec; flip the `ssl_verify` default to verify; make the globals local. Plugin renamed `apip-oidc`, repo in the standard shape ([apip-plugin-oidc#1](https://github.com/veecode-gateway/apip-plugin-oidc/pull/1), 2026-11-30).
 - [x] Run the existing test suite on the APIP image: upstream's luaunit tests ported to busted, plus schema specs and a Kong-level spec; 44/44 pass locally (arm64) and in CI (amd64), on `postgres` and `off`.
 - [x] Add tests for the flows we document, against a fake OpenID provider ([mock-oauth2-server](https://github.com/navikt/mock-oauth2-server) as a Pongo dependency): the authorization code flow, bearer JWT via JWKS, introspection ([apip-plugin-oidc#3](https://github.com/veecode-gateway/apip-plugin-oidc/pull/3)).
-- [x] Fix `session_secret`: the plugin wrote `ngx.var.session_secret`, which Kong does not define, so every request with it failed with a 500; it now goes to `lua-resty-session` ([apip-plugin-oidc#3](https://github.com/veecode-gateway/apip-plugin-oidc/pull/3), to ship as `1.4.0.3`).
+- [x] Fix `session_secret`: the plugin wrote `ngx.var.session_secret`, which Kong does not define, so every request with it failed with a 500; it now goes to `lua-resty-session` ([apip-plugin-oidc#3](https://github.com/veecode-gateway/apip-plugin-oidc/pull/3)); shipped in `apip-plugin-oidc` `1.4.0.3-1` and `apip-plugins` `0.6.0` (2026-11-30).
 - [x] Rename the rock to `apip-plugin-oidc`; publish `1.4.0.1-1` (tag `v1.4.0.1`): [luarocks.org](https://luarocks.org/modules/veecode/apip-plugin-oidc), [release](https://github.com/veecode-gateway/apip-plugin-oidc/releases/tag/v1.4.0.1), 2026-11-30.
 - [x] Release `apip-plugins` `0.4.0` with `apip-plugin-oidc` `1.4.0.1-1`, and the `apip-oidc.json` smoke case (2026-11-30).
-- [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` to `0.4.0-1` or later (apip-parent work, its own session); `0.5.0` also has `apip-oidc-acl`.
+- [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` to `0.6.0-1` or later (apip-parent work, its own session); see the [oidc improvement plan](#oidc-improvement-plan) for which bundle to pin.
 
 ### oidc improvement plan
 
-Written 2026-11-30, after `apip-plugin-oidc` `1.4.0.3` (pending release). Each item says where the change lives. A change to the kong fork or to docker-kong is apip-parent work: it needs an apip-parent ADR (and, for a core patch, an entry in its UPSTREAM-SYNC conflict table, [ADR-0005](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0005-plugins-first-extension-policy.md)), and is proposed there, not done from here.
+Written 2026-11-30, after `apip-plugin-oidc` `1.4.0.3` (in `apip-plugins` `0.6.0`). Each item says where the change lives. A change to the kong fork or to docker-kong is apip-parent work: it needs an apip-parent ADR (and, for a core patch, an entry in its UPSTREAM-SYNC conflict table, [ADR-0005](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0005-plugins-first-extension-policy.md)), and is proposed there, not done from here.
 
 **Why now:** no APIP release ships `apip-oidc` yet; docker-kong still pins `apip-plugins` `0.3.0-1`. Until apip-parent moves that pin, a breaking change to the plugin's configuration costs nobody a migration. Items 1 to 4 should land before the pin moves, and apip-parent should pin the bundle that has them.
 
@@ -243,7 +243,7 @@ Allows or denies requests by the user's roles. Upstream read them from the useri
 - [x] Add tests, including spoofed-header cases: `spec/oidc/10-acl_spec.lua` runs both plugins in Kong against a stub introspection endpoint.
 - [x] Ship it in `apip-plugin-oidc` (PDR-0007), not a rock of its own: `1.4.0.2-1` (tag `v1.4.0.2`), [release](https://github.com/veecode-gateway/apip-plugin-oidc/releases/tag/v1.4.0.2), 2026-11-30 ([apip-plugin-oidc#2](https://github.com/veecode-gateway/apip-plugin-oidc/pull/2)).
 - [x] Release `apip-plugins` `0.5.0` with `apip-plugin-oidc` `1.4.0.2-1`, and the `apip-oidc-acl.json` smoke case (2026-11-30).
-- [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` to `0.5.0-1` (apip-parent work, its own session); it can skip `0.4.0`.
+- [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` to `0.6.0-1` or later (apip-parent work, its own session); it can skip `0.4.0` and `0.5.0`. See the [oidc improvement plan](#oidc-improvement-plan) for which bundle to pin.
 
 ### kong-spec-expose
 

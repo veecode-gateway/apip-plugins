@@ -9,7 +9,7 @@ Upstream heads below are the ones last reviewed (2026-11-28). "Ahead / behind" c
 | Component | Kind | Kong plugin name | Recommendation | Main blocker |
 | --- | --- | --- | --- | --- |
 | [`mtls-auth`](#mtls-auth) | Plugin (fork) | `mtls-auth` | Include (pilot) | None: `1.0.0.1-1` published |
-| [`mtls-acl`](#mtls-acl) | Plugin (fork) | `mtls-acl` | Include after fix | Likely ACL bypass from inverted priority |
+| [`mtls-acl`](#mtls-acl) | Plugin (fork) | `mtls-acl` | Include after fix | ACL bypass from inverted priority: fixed on a branch, not released |
 | [`oidc`](#oidc) | Plugin (fork needed) | `oidc` | Include after fork | Archived upstream; pins an obsolete openidc |
 | [`oidc-acl`](#oidc-acl) | Plugin (fork) | `oidc-acl` | Include after rewrite | Trusts a spoofable header; Keycloak-only |
 | [`lua-resty-openidc`](#lua-resty-openidc) | Library (upstream) | n/a | Include with `oidc` | 1.9.x blocked by Kong's dependency pins |
@@ -131,14 +131,16 @@ Allows or denies requests by a certificate attribute (typically the CN) that `mt
 
 **Known issues:**
 
-- **Likely ACL bypass (not yet confirmed by a test).** Kong runs higher priorities first, so `mtls-acl` (1602) runs before `mtls-auth` (1601) and reads the CN header as the client sent it, before `mtls-auth` overwrites it. Any client with a valid certificate could send an allowed value and pass the ACL. Upstream's order (auth 975, then ACL 950) was correct.
+- **ACL bypass (confirmed by a spec, 2026-11-30).** Kong runs higher priorities first, so `mtls-acl` (1602) runs before `mtls-auth` (1601) and reads the CN header as the client sent it, before `mtls-auth` overwrites it. A client with a valid certificate that is not allowed sends an allowed value and gets a 200; an allowed client that sends no header gets a 403, so the pair never worked as configured. Upstream's order (auth 975, then ACL 950) was correct.
 - A leftover `MtlsAcl:new` calls `super`, which no longer exists (never called, but dead).
 
 **Before inclusion:**
 
-- [ ] Write a regression test that sends a spoofed CN header with a valid, non-allowed certificate.
-- [ ] Set the priority below `mtls-auth`; remove dead code.
-- [ ] Consider reading the certificate data from `kong.ctx.shared` instead of a request header.
+The first three items are done on the `feat/mtls-acl` branch of the plugin repo (2026-11-30), not merged yet: 42/42 specs pass locally (arm64, `postgres` and `off`).
+
+- [x] Write a regression test that sends a spoofed CN header with a valid, non-allowed certificate (`spec/mtls/10-acl_spec.lua`, both plugins on one route).
+- [x] Set the priority below `mtls-auth`; remove dead code. Back to upstream's 950.
+- [x] Read the certificate data from `kong.ctx.shared` instead of a request header: `mtls-auth` records each header it sets in `kong.ctx.shared.mtls_auth_headers`, and `mtls-acl` looks up `certificate_header_name` there. No schema change; it answers 403 when `mtls-auth` did not set that header on the request.
 - [ ] Rename the `apip-plugin-mtls-auth` repo and rock to `apip-plugin-mtls`, add `mtls-acl` to it, and publish `1.0.0.2-1` (tag `v1.0.0.2`).
 - [ ] Withdraw the orphaned `apip-plugin-mtls-auth` `1.0.0.1-1` from luarocks.org once no bundle version in use pins it (`apip-plugins` `0.1.1` does); record it in `CHANGELOG.md`.
 

@@ -11,7 +11,7 @@ Upstream heads below are the ones last reviewed (2026-11-28). "Ahead / behind" c
 | [`mtls-auth`](#mtls-auth) | Plugin (fork) | `apip-mtls-auth` | Included | None: in `apip-plugin-mtls` `1.0.0.3-1` |
 | [`mtls-acl`](#mtls-acl) | Plugin (fork) | `apip-mtls-acl` | Included | None: ACL bypass fixed in `apip-plugin-mtls` `1.0.0.2-1`; `1.0.0.3-1` in the set |
 | [`oidc`](#oidc) | Plugin (fork) | `apip-oidc` | Included | None: in `apip-plugin-oidc` `1.4.0.1-1`; flow tests and `session_secret` still to do |
-| [`oidc-acl`](#oidc-acl) | Plugin (fork) | `apip-oidc-acl` | Include after rewrite | Trusts a spoofable header; Keycloak-only |
+| [`oidc-acl`](#oidc-acl) | Plugin (fork) | `apip-oidc-acl` | Included | None: header spoofing fixed in `apip-plugin-oidc` `1.4.0.2-1` |
 | [`lua-resty-openidc`](#lua-resty-openidc) | Library (upstream) | n/a | Include with `oidc` | 1.9.x blocked by Kong's dependency pins |
 | [`lua-resty-jwt`](#lua-resty-jwt) | Library (Kong ships it) | n/a | Pin Kong's `0.2.3-0` | None: any other version fails the install guard |
 | [`kong-spec-expose`](#kong-spec-expose) | Plugin (fork needed) | `apip-spec-expose` | Optional | `ssl_verify` hard-coded off |
@@ -84,7 +84,7 @@ Starts only after the pilot. Each plugin follows the same path, in this order:
 
 1. [`mtls-acl`](#mtls-acl): fix the priority bug first. It is coupled to `mtls-auth`, so under [PDR-0007](docs/pdr/0007-coupled-plugins-share-a-repo.md) it joins that repo, renamed `apip-plugin-mtls`. Done 2026-11-30, in `apip-plugins` `0.2.0`; the old `apip-plugin-mtls-auth` rock was withdrawn the same day.
 2. [`oidc`](#oidc), with its [libraries](#libraries-referenced-not-forked): the first plugin to pin libraries. In `apip-plugins` `0.4.0` (2026-11-30); flow tests against a real provider remain.
-3. [`oidc-acl`](#oidc-acl): depends on the `oidc` patch, and under PDR-0007 lives in `apip-plugin-oidc` with it.
+3. [`oidc-acl`](#oidc-acl): depends on the `oidc` patch, and under PDR-0007 lives in `apip-plugin-oidc` with it. In `apip-plugins` `0.5.0` (2026-11-30).
 4. The optional ones, [`kong-spec-expose`](#kong-spec-expose) and [`late-file-log`](#late-file-log), only if a user needs them.
 
 The per-plugin sections below use upstream's plugin names; ours are `apip-<base>` (summary table, [PDR-0002](docs/pdr/0002-naming-and-versioning.md)). The repo and rock names in the per-plugin checklists below predate PDR-0007: `mtls-acl` ships in `apip-plugin-mtls` and `oidc-acl` in `apip-plugin-oidc`, with no rock of their own.
@@ -174,31 +174,36 @@ OpenID Connect relying party and bearer-token validation (JWT or introspection),
 - [ ] Fix `session_secret`: the plugin writes `ngx.var.session_secret`, which Kong does not define and `lua-resty-session` 4 does not read; pass it to `lua-resty-session` instead.
 - [x] Rename the rock to `apip-plugin-oidc`; publish `1.4.0.1-1` (tag `v1.4.0.1`): [luarocks.org](https://luarocks.org/modules/veecode/apip-plugin-oidc), [release](https://github.com/veecode-gateway/apip-plugin-oidc/releases/tag/v1.4.0.1), 2026-11-30.
 - [x] Release `apip-plugins` `0.4.0` with `apip-plugin-oidc` `1.4.0.1-1`, and the `apip-oidc.json` smoke case (2026-11-30).
-- [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` to `0.4.0-1` (apip-parent work, its own session).
+- [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` to `0.4.0-1` or later (apip-parent work, its own session); `0.5.0` also has `apip-oidc-acl`.
 
 ### oidc-acl
 
-Allows or denies requests by the user's roles, read from the userinfo header the `oidc` plugin sets.
+Allows or denies requests by the user's roles. Upstream read them from the userinfo header the `oidc` plugin sets; ours reads the claims `apip-oidc` authenticated.
 
 | | |
 | --- | --- |
 | Upstream | `pravin-raha/kong-plugin-oidc-acl` @ `115a8681b6b1` (2024-04-07), tag `v1.0-5`, quiet since 2024 |
-| Our fork | `veecode-platform/kong-plugin-oidc-acl` @ `8b1cab805252` (2024-02-23) |
-| Ahead / behind | 0 / 8 (upstream merged our PR #1, then moved on) |
+| Our fork | `veecode-gateway/apip-plugin-oidc`, shared with `oidc`; upstream `v1.0-5` history merged in (it includes the only change in `veecode-platform/kong-plugin-oidc-acl` @ `8b1cab805252`) |
+| Published rock | `apip-plugin-oidc` `1.4.0.2-1` |
 | License | Apache-2.0 |
 
-**Known issues:**
+**Known issues (fixed in `1.4.0.2`):**
 
 - Reads roles from the `X-Userinfo` request header. That is only safe when `oidc` runs on the same request and always overwrites it; with `oidc` filters or `disable_userinfo_header`, a client-supplied header reaches the ACL and roles can be spoofed.
 - Returns a 500 when the token has no `realm_access.roles` (a Keycloak-specific claim).
+- Accepts `blacklist` but never reads it, so a blacklist-only configuration returns a 500.
 - Defines three global functions.
 
 **Before inclusion:**
 
-- [ ] Resync the fork to upstream `v1.0-5`.
-- [ ] Rewrite (about 80 lines): local functions, nil-safe role lookup, configurable roles claim, read from `kong.ctx.shared` set by `oidc` instead of a header (needs a matching `oidc` patch).
-- [ ] Add tests, including a spoofed-header case.
-- [ ] Rename the rock to `apip-plugin-oidc-acl`; publish `1.0.5.1-1` (tag `v1.0.5.1`).
+78/78 specs pass locally (arm64) and in CI (amd64), on `postgres` and `off` (2026-11-30).
+
+- [x] Resync to upstream `v1.0-5`: merged into `apip-plugin-oidc` as unrelated history, under PDR-0007.
+- [x] Rewrite: local functions, nil-safe role lookup, configurable `roles_claim` (dotted path, default `realm_access.roles`), a working `blacklist`, and roles read from `kong.ctx.shared.apip_oidc_userinfo`, which `apip-oidc` now sets; a request `apip-oidc` did not authenticate gets 403.
+- [x] Add tests, including spoofed-header cases: `spec/oidc/10-acl_spec.lua` runs both plugins in Kong against a stub introspection endpoint.
+- [x] Ship it in `apip-plugin-oidc` (PDR-0007), not a rock of its own: `1.4.0.2-1` (tag `v1.4.0.2`), [release](https://github.com/veecode-gateway/apip-plugin-oidc/releases/tag/v1.4.0.2), 2026-11-30 ([apip-plugin-oidc#2](https://github.com/veecode-gateway/apip-plugin-oidc/pull/2)).
+- [x] Release `apip-plugins` `0.5.0` with `apip-plugin-oidc` `1.4.0.2-1`, and the `apip-oidc-acl.json` smoke case (2026-11-30).
+- [ ] apip-parent moves its pin in `docker-kong/apip-plugins.version` to `0.5.0-1` (apip-parent work, its own session); it can skip `0.4.0`.
 
 ### kong-spec-expose
 

@@ -1,0 +1,1 @@
+{ "config": { "whitelist": ["admin"] }, "expect_status": 403 }

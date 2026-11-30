@@ -10,7 +10,7 @@ Upstream heads below are the ones last reviewed (2026-11-28). "Ahead / behind" c
 | --- | --- | --- | --- | --- |
 | [`mtls-auth`](#mtls-auth) | Plugin (fork) | `apip-mtls-auth` | Included | None: in `apip-plugin-mtls` `1.0.0.3-1` |
 | [`mtls-acl`](#mtls-acl) | Plugin (fork) | `apip-mtls-acl` | Included | None: ACL bypass fixed in `apip-plugin-mtls` `1.0.0.2-1`; `1.0.0.3-1` in the set |
-| [`oidc`](#oidc) | Plugin (fork needed) | `apip-oidc` | Include after fork | Archived upstream; pins an obsolete openidc |
+| [`oidc`](#oidc) | Plugin (fork needed) | `apip-oidc` | Include after pin and fixes | Archived upstream; pins an obsolete openidc |
 | [`oidc-acl`](#oidc-acl) | Plugin (fork) | `apip-oidc-acl` | Include after rewrite | Trusts a spoofable header; Keycloak-only |
 | [`lua-resty-openidc`](#lua-resty-openidc) | Library (upstream) | n/a | Include with `oidc` | 1.9.x blocked by Kong's dependency pins |
 | [`lua-resty-jwt`](#lua-resty-jwt) | Library (Kong ships it) | n/a | Pin Kong's `0.2.3-0` | None: any other version fails the install guard |
@@ -284,14 +284,14 @@ The OIDC library behind the `oidc` plugin.
 
 | | |
 | --- | --- |
-| Upstream | `zmartzone/lua-resty-openidc` @ `b0ae3789f399` (2026-11-07), latest tag `v1.9.3`, active |
+| Upstream | `zmartzone/lua-resty-openidc` @ `651f73890e7c` (2026-11-29), latest tag `v1.9.4`, active |
 | Published rocks | up to `1.9.4-1` on luarocks.org (2026-11-30) |
 | Target pin | `lua-resty-openidc == 1.8.0-1`, in the `apip-plugin-oidc` rockspec |
 | License | Apache-2.0 |
 
 **Install check (2026-11-30):** with `lua-resty-jwt == 0.2.3-0`, `1.8.0-1` passes docker-kong's install guard on `veecode/kong:3.10.0-veecode.12`. It adds one rock and one file (`resty/openidc.lua`, no clash). Its other dependencies are met by the rocks Kong ships (`lua-resty-http` 0.17.2, `lua-resty-session` 4.0.5, `lua-resty-jwt` 0.2.3-0), and `require "resty.openidc"` loads under `resty`.
 
-**Why 1.8.0:** it is the first release with `lua-resty-session` 4.x support, and the newest one that works with Kong 3.10's pinned dependencies (`lua-resty-session` 4.0.5, `lua-resty-openssl` 1.5.1, `lua-resty-http` 0.17.2). 1.9.0 needs `lua-resty-openssl >= 1.8.0`; 1.9.1+ needs `lua-resty-session == 4.2.0-1`.
+**Why 1.8.0:** it is the first release with `lua-resty-session` 4.x support, and the newest one that works with Kong 3.10's pinned dependencies (`lua-resty-session` 4.0.5, `lua-resty-openssl` 1.5.1, `lua-resty-http` 0.17.2). 1.9.0 needs `lua-resty-openssl >= 1.8.0`; 1.9.1+ needs `lua-resty-session == 4.2.0-1`; 1.9.4 needs `lua-resty-session == 4.3.0-1` and `lua-resty-jwt >= 0.4.0`.
 
 **Missing from 1.8.0 (security fixes in 1.9.x):** rejection of unsupported ID-token audience claim types; no shared JWT-verification cache when extra claim validators are passed; DPoP nonces scoped per request; stricter introspection `active` handling.
 
@@ -323,4 +323,4 @@ JWT signing and verification, required by `lua-resty-openidc` (`>= 0.2.0`). **Ko
 
 - Every published `.src.rock` checked (`0.2.3-0`, `0.2.4-1`, `0.3.2-1`, `0.4.0-1`) bundles the `third-party/lua-resty-hmac` submodule, so luarocks does not need git to get it.
 - `0.2.4-1` to `0.3.2-1` name no `source.tag`: building one from its rockspec takes the default branch's head, not a release (the `.src.rock` is a snapshot from publish time).
-- `0.3.2-1` and later add `resty.utils`, which is not in the image today.
+- `0.3.2-1` adds `resty.utils`, and `0.4.0-1` also adds `resty.jwt-zlib` and `resty.jwt.jwk`; none of them is in the image today.

@@ -4,6 +4,7 @@ Each entry is a release of the `apip-plugins` meta-rock: the plugin rocks that c
 
 ## Withdrawn versions
 
+- 2026-11-30: `apip-plugin-mtls-auth` `1.0.0.1-1` deleted from luarocks.org by hand: it was replaced by `apip-plugin-mtls` in `0.2.0` (PDR-0007 decision 3). docker-kong had already moved its pin to `0.3.0-1`, and no APIP release shipped a bundle that pins the old rock. `apip-plugins` `0.1.0-1` and `0.1.1-1` pinned it, so `0.1.1-1` no longer installs (`0.1.0-1` was already withdrawn). The rock's tag and GitHub release stay.
 - 2026-11-29: `0.0.0-1` and `0.1.0-1` deleted from luarocks.org by hand, because they installed this repo's files into APIP images (see `0.1.1`). Their tags and GitHub releases stay. They were deleted while docker-kong still pinned `0.1.0-1`, before PDR-0004 decision 8 allows; image builds fail until that pin moves to `0.1.1-1`.
 
 ## 0.3.0

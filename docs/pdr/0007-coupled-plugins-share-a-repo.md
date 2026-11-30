@@ -28,7 +28,7 @@ In separate repos, each of these changes is two commits, two tags and two rocks 
 - A change across a coupled pair is one commit, one test run and one release.
 - A rock name no longer names a single Kong plugin. The bundle smoke test, and apip-parent's image smoke, take the plugin names from the `kong.plugins.apip-<base>.handler` modules a rock installs, not from the rock name. A plugin rock may install modules under `kong.plugins.apip-<base>.*` for each plugin it holds, and nothing else ([PDR-0004](0004-bundle-and-publishing.md) decision 2).
 - Nobody can install `apip-mtls-acl` without `apip-mtls-auth`. That is the point: it does nothing useful alone. Enabling stays per plugin (`KONG_PLUGINS`).
-- After the rename, `apip-plugin-mtls-auth` `1.0.0.1-1` is an orphan on luarocks.org until it is withdrawn (decision 3); `apip-plugins` `0.1.1` pins it. Its repo's GitHub URL redirects.
+- After the rename, `apip-plugin-mtls-auth` `1.0.0.1-1` was an orphan on luarocks.org until it was withdrawn on 2026-11-30 (decision 3), once docker-kong pinned `apip-plugins` `0.3.0-1`. `apip-plugins` `0.1.1-1`, which pins it, no longer installs. Its repo's GitHub URL redirects.
 - A plugin that only depends on a library, or that is merely popular alongside another, stays in its own repo.
 
 ## Alternatives Considered

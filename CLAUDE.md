@@ -7,6 +7,7 @@ Guidance for Claude Code sessions in apip-plugins and the plugin repos cloned un
 This repo is cloned inside apip-parent, so its CLAUDE.md is loaded too. For work in this repo or in `plugins/`, **this file wins**:
 
 - **Never edit apip-parent files**, including `KONG-CHANGELOG.md`, `DOCKER-CHANGELOG.md`, `OPENRESTY-CHANGELOG.md`, release plans and ADRs. apip-parent's changelog and release rules do not apply to plugin work.
+- Starting plugin work in a session here, rather than in apip-parent, is suggested to keep the context focused, but not required.
 - If plugin work seems to need a change in apip-parent, stop and say so: that is an apip-parent ADR, not a plugin change ([PDR-0001](docs/pdr/0001-plugin-decision-records.md)).
 - Release and test commands from apip-parent (`scripts/kong-test-env.sh`, `LOCAL_BUILD.md`) are not used for plugins; see Testing below.
 

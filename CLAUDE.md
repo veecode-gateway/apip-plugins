@@ -28,4 +28,5 @@ This repo is cloned inside apip-parent, so its CLAUDE.md is loaded too. For work
 - **Publishing** ([PDR-0004](docs/pdr/0004-bundle-and-publishing.md)): never run `luarocks upload` by hand and never move or delete a pushed `v*` tag. Push a tag only when the user asks.
 - **Testing** ([PDR-0005](docs/pdr/0005-plugin-testing.md)): Pongo through the adapter, against the regular `veecode/kong` image, in each plugin repo. Checks that need to know a plugin (its config, a request) belong in the bundle smoke test (`tools/smoke/`), never in apip-parent. The install guards live in docker-kong; the smoke runs them from there. Never start Docker on your own; ask first, and stop containers when done (`pongo down`).
 - **Changelogs** ([PDR-0006](docs/pdr/0006-changelogs.md)): detailed in the plugin repo; one line per changed rock in this repo's `CHANGELOG.md` at bundle release.
+- **Docs** ([PDR-0008](docs/pdr/0008-plugin-documentation.md)): a plugin's README is its reference; a schema change updates it in the same PR, and the README spec must pass.
 - **Libraries** are not forked; pin published rocks with `==` in plugin rockspecs.

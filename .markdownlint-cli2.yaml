@@ -1,0 +1,5 @@
+# markdownlint for this repo's Markdown (docs.yml). Paragraphs are one line
+# each, so line length is not checked.
+config:
+  MD013: false
+gitignore: true

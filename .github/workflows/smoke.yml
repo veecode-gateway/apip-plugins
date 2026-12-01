@@ -2,10 +2,13 @@
 # APIP version in tools/apip-version. See tools/smoke/README.md.
 name: Bundle smoke
 
+# Markdown and docs/ cannot change what the bundle installs; docs.yml lints them.
 on:
   push:
     branches: [main]
-  pull_request: {}
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
 
 jobs:
   smoke:

@@ -7,6 +7,16 @@ Each entry is a release of the `apip-plugins` meta-rock: the plugin rocks that c
 - 2026-11-30: `apip-plugin-mtls-auth` `1.0.0.1-1` deleted from luarocks.org by hand: it was replaced by `apip-plugin-mtls` in `0.2.0` (PDR-0007 decision 3). docker-kong had already moved its pin to `0.3.0-1`, and no APIP release shipped a bundle that pins the old rock. `apip-plugins` `0.1.0-1` and `0.1.1-1` pinned it, so `0.1.1-1` no longer installs (`0.1.0-1` was already withdrawn). The rock's tag and GitHub release stay.
 - 2026-11-29: `0.0.0-1` and `0.1.0-1` deleted from luarocks.org by hand, because they installed this repo's files into APIP images (see `0.1.1`). Their tags and GitHub releases stay. They were deleted while docker-kong still pinned `0.1.0-1`, before PDR-0004 decision 8 allows; image builds fail until that pin moves to `0.1.1-1`.
 
+## 1.0.0
+
+Tested on APIP 3.10.0-veecode.12. **Breaking:** `apip-oidc`'s configuration changes incompatibly, hence the major version ([PDR-0002](docs/pdr/0002-naming-and-versioning.md)). No APIP release shipped an earlier bundle with `apip-oidc`; in DB mode, delete and recreate existing `apip-oidc` plugins rather than upgrading them in place.
+
+- `apip-plugin-oidc` `1.4.0.4-1` → `1.4.0.6-1` ([changelog](https://github.com/veecode-gateway/apip-plugin-oidc/blob/v1.4.0.6/CHANGELOG.md)), through `1.4.0.5-1`, which is not in any bundle:
+  - **Security** (`1.4.0.5`): mitigations for `lua-resty-openidc` 1.9.x fixes that 1.8.0 lacks. The `jwt_verification` cache, which let a token pass routes for another audience or provider when its dict was declared, is never used; introspection answers need a boolean `active = true`; ID tokens whose `aud` is neither a string nor a list get 401.
+  - **Breaking** (`1.4.0.6`): booleans for the `"yes"`/`"no"` flags, enumerated values checked, `discovery` without a default, `redirect_uri` required when the plugin can start a login, `response_type` and `introspection_cache_ignore` removed, vault references for the secrets.
+  - Provider data cached in `kong.cache`: a bearer JWT costs 1 discovery and 1 JWKS fetch per node and hour instead of both on every request; unknown key ids refetch at most once per 30 s; introspection caching is opt-in (`introspection_cache_ttl`).
+  - `consumer_claim` maps the user to a Kong consumer; `session_storage` keeps login sessions in `shm` or Redis, so logout revokes them.
+
 ## 0.7.0
 
 Tested on APIP 3.10.0-veecode.12. Hardens `apip-oidc`.

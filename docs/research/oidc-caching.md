@@ -1,6 +1,6 @@
 # Research: caching provider data in apip-oidc
 
-Status: research for [ROADMAP](../../ROADMAP.md) oidc improvement plan, item 5. Nothing here changes plugin behaviour; the decisions are listed at the end.
+Status: research for [ROADMAP](../../ROADMAP.md) oidc improvement plan, item 5. Nothing here changes plugin behaviour. Decided on 2026-11-30: option B with short TTLs; see [Decisions](#decisions-2026-11-30).
 
 Scope: `apip-plugin-oidc` `1.4.0.4-1` (`apip-oidc`), `lua-resty-openidc` `1.8.0-1`, on `veecode/kong:3.10.0-veecode.12`. Measured on 2026-11-30 through `apip-pongo`, on both strategies (`postgres` and `off`) with `nginx_worker_processes = 4`.
 
@@ -260,10 +260,10 @@ Proposed defaults:
 
 | Cache | Default | Proposed field (0 turns it off) | Why this default |
 | --- | --- | --- | --- |
-| discovery | on, 86400 s | `discovery_cache_ttl` | openidc's default. Discovery changes rarely, and rotation goes through the JWKS, not discovery. No security exposure: the URL is configuration, and the cached data is public |
+| discovery | on, 3600 s | `discovery_cache_ttl` | Shorter than openidc's 86400 s, so a provider's endpoint changes reach Kong within the hour. One fetch per node per hour is negligible. No security exposure: the URL is configuration, and the cached data is public |
 | JWKS (PEM per `kid`) | on, 3600 s | `jwks_cache_ttl` | Shorter than openidc's 86400 s because a removed key stays valid for the whole TTL (measured). One fetch per node per hour is negligible. Kong EE keeps keys until rediscovery, so 1 h is stricter |
 | JWKS refetch on unknown `kid` | at most once per 30 s per JWKS URL and node | `jwks_refresh_min_interval` | A new key works on its first token (measured), and a flood of unknown `kid`s costs one call per 30 s instead of one or two per request. 30 s matches Kong EE's `rediscovery_lifetime` default |
-| introspection | off | `introspection_cache_ttl` | A cached answer keeps a revoked token working for the TTL; the operator must choose that. When set, the TTL never exceeds `exp`, and inactive answers are never cached |
+| introspection | off; 60 s is the suggested value when turned on | `introspection_cache_ttl` | A cached answer keeps a revoked token working for the TTL; the operator must choose that. When set, the TTL never exceeds `exp`, and inactive answers are never cached |
 | `jwt_verification` | off, not configurable | none | Bypasses audience and issuer checks on 1.8.0 (measured). Revisit after the 1.9.x upgrade (ROADMAP item 6) |
 | userinfo, token endpoint | not cached | none | Called only at login and renewal; the session already carries the result (measured: 0 provider calls per request with a session) |
 
@@ -275,7 +275,7 @@ Other choices:
 
 If you prefer option A, the defaults stay the same, expressed as openidc options:
 
-- `discovery_expires_in = 86400`;
+- `discovery_expires_in = 3600`;
 - `jwk_expires_in = 3600`;
 - `introspection_interval` equal to the opt-in TTL;
 - `cache_segment` = plugin id;
@@ -294,13 +294,15 @@ Title: "Declare lua-resty-openidc shared dicts in the APIP nginx template".
 
 This document doesn't edit apip-parent.
 
-## Decisions for the maintainer
+## Decisions (2026-11-30)
 
-1. Ship the `jwt_verification_cache_ignore = true` hardening now, as its own patch release?
-2. Option B (`kong.cache` in the plugin) or option A (openidc dicts plus an apip-parent ADR)?
-3. JWKS TTL: 3600 s, or openidc's 86400 s?
-4. Introspection caching: opt-in as proposed, or on by default with a short TTL such as 60 s?
-5. Fold the `introspection_cache_ignore` fix into ROADMAP item 3, the breaking schema release, as proposed?
+The maintainer delegated the choice and asked for short TTLs.
+
+1. **Hardening ships first**, as its own patch release: the plugin passes `jwt_verification_cache_ignore = true`.
+2. **Option B**: caching lives in the plugin, in `kong.cache`. There is no nginx change and no apip-parent ADR.
+3. **Short TTLs**: discovery 3600 s and JWKS 3600 s, both shorter than openidc's 86400 s. Unknown `kid` refetches are limited to one per 30 s.
+4. **Introspection caching stays opt-in**, with 60 s suggested. It stays off by default, despite the short-TTL preference, because any default keeps revoked tokens working for that long without the operator choosing it.
+5. **The `introspection_cache_ignore` fix goes into ROADMAP item 3**, the breaking schema release. It is replaced there by `introspection_cache_ttl`.
 
 ## Measurement specs
 

@@ -203,6 +203,10 @@ Written 2026-11-30, after `apip-plugin-oidc` `1.4.0.3` (in `apip-plugins` `0.6.0
   - plugin: fetch and cache the discovery document with `kong.cache` and pass it to `lua-resty-openidc` as a table, which it accepts (covers discovery only);
   - docker-kong: declare the four dicts through Kong's nginx directive injection (`nginx_http_*`), if it can declare several `lua_shared_dict`s (to verify), or an `nginx_http_include` file shipped in the image (apip-parent ADR, no core patch);
   - kong fork: four `lua_shared_dict` lines in `kong/templates/nginx_kong.lua` (a core patch; small, but the template changes upstream from time to time).
+  - **Decided 2026-11-30** ([research](docs/research/oidc-caching.md)): plugin only, in `kong.cache`; none of the nginx or kong fork options above.
+    - Ship the hardening first: pass `jwt_verification_cache_ignore = true`. On 1.8.0 that cache lets a token through routes with another audience or provider (measured).
+    - Then cache discovery (3600 s) and JWKS keys by `kid` (3600 s), with unknown-`kid` refetches limited to one per 30 s.
+    - Introspection caching stays opt-in (`introspection_cache_ttl`, 60 s suggested), and its fix joins item 3.
 
 #### lua-resty-openidc 1.9.x
 

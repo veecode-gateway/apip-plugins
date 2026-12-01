@@ -70,6 +70,8 @@ No APIP release ships the set before these criteria are met.
 
 #### Follow-ups from the pilot
 
+- [ ] Add the README coverage spec of [PDR-0008](docs/pdr/0008-plugin-documentation.md) decision 4 to `apip-plugin-mtls` (`apip-plugin-oidc` has it: `spec/apip-oidc/05-readme_spec.lua`).
+
 - [x] Stop the meta-rock from installing this repo's files: `0.0.0-1` and `0.1.0-1` install `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `LICENSE` (and `CLAUDE.md` in `0.1.0-1`) as rock docs into both images. Fixed in the rockspec (`source.dir = "apip-plugins/rock"`) and guarded by the bundle smoke test.
 - [x] Release `apip-plugins` `0.1.1` (same set) with that fix ([luarocks.org](https://luarocks.org/modules/veecode/apip-plugins), [release](https://github.com/veecode-gateway/apip-plugins/releases/tag/v0.1.1), 2026-11-29). A fresh install of `0.1.1-1` adds only its rockspec and `rock_manifest`.
 - [x] apip-parent moves its pin in `docker-kong/apip-plugins.version` from `0.1.0-1` to `0.1.1-1` ([docker-kong#2](https://github.com/veecode-gateway/docker-kong/pull/2), [apip-parent#4](https://github.com/veecode-gateway/apip-parent/pull/4), 2026-11-30). Both images build and pass the smoke test at `0.1.1-1`.

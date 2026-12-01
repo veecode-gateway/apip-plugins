@@ -4,7 +4,18 @@ The bundle of optional Kong plugins built into [VeeCode APIP](https://github.com
 
 This repo holds everything about plugins: which ones APIP ships, the exact version of each, the plugin forks, upstream tracking, testing against APIP's Kong, publishing, and the decisions behind all of it. apip-parent's [ADR-0011](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0011-apip-plugins-luarocks-distribution.md) records the only thing apip-parent knows about it.
 
-> **Status:** setup. `apip-plugins` `0.0.0` (an empty set) is published to reserve the name; no plugin ships yet. See [ROADMAP.md](ROADMAP.md).
+## Plugins in the set
+
+`apip-plugins` `1.0.0`. Each plugin's README, at the tag of the rock version in the set, is its reference ([PDR-0008](docs/pdr/0008-plugin-documentation.md)); how-to guides belong to the APIP product documentation. Candidates and plans are in [ROADMAP.md](ROADMAP.md).
+
+| Kong plugin | Rock (repo) | Version | Reference |
+| --- | --- | --- | --- |
+| `apip-mtls-auth` | [`apip-plugin-mtls`](https://github.com/veecode-gateway/apip-plugin-mtls) | `1.0.0.3-1` | [README](https://github.com/veecode-gateway/apip-plugin-mtls/blob/v1.0.0.3/README.md#apip-mtls-auth), full |
+| `apip-mtls-acl` | [`apip-plugin-mtls`](https://github.com/veecode-gateway/apip-plugin-mtls) | `1.0.0.3-1` | [README](https://github.com/veecode-gateway/apip-plugin-mtls/blob/v1.0.0.3/README.md#apip-mtls-acl), full |
+| `apip-oidc` | [`apip-plugin-oidc`](https://github.com/veecode-gateway/apip-plugin-oidc) | `1.4.0.6-1` | [README](https://github.com/veecode-gateway/apip-plugin-oidc/blob/v1.4.0.6/README.md), full |
+| `apip-oidc-acl` | [`apip-plugin-oidc`](https://github.com/veecode-gateway/apip-plugin-oidc) | `1.4.0.6-1` | [README](https://github.com/veecode-gateway/apip-plugin-oidc/blob/v1.4.0.6/README.md#apip-oidc-acl), full |
+
+The `apip-oidc` README at `v1.4.0.6` still carries some of upstream's text; the rewritten reference ships with the next release.
 
 ## The contract with apip-parent
 
@@ -21,7 +32,7 @@ luarocks install apip-plugins <version>
 Installing a plugin does not enable it. Operators enable each one explicitly:
 
 ```bash
-KONG_PLUGINS=bundled,apip-mtls-auth,apip-mtls-acl
+KONG_PLUGINS=bundled,apip-mtls-auth,apip-mtls-acl,apip-oidc,apip-oidc-acl
 ```
 
 ## Decisions
@@ -37,6 +48,7 @@ How plugins are named, developed, tested, published and recorded is decided in [
 | [0005](docs/pdr/0005-plugin-testing.md) | Pongo against `veecode/kong` through an adapter; test levels |
 | [0006](docs/pdr/0006-changelogs.md) | Detailed changelogs per plugin; one line per change upward |
 | [0007](docs/pdr/0007-coupled-plugins-share-a-repo.md) | Coupled plugins share one repo, one rock and one version |
+| [0008](docs/pdr/0008-plugin-documentation.md) | Each plugin's README is its reference; short for close forks, full for changed ones |
 
 ## Working here
 

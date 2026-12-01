@@ -83,7 +83,7 @@ No APIP release ships the set before these criteria are met.
 Starts only after the pilot. Each plugin follows the same path, in this order:
 
 1. [`mtls-acl`](#mtls-acl): fix the priority bug first. It is coupled to `mtls-auth`, so under [PDR-0007](docs/pdr/0007-coupled-plugins-share-a-repo.md) it joins that repo, renamed `apip-plugin-mtls`. Done 2026-11-30, in `apip-plugins` `0.2.0`; the old `apip-plugin-mtls-auth` rock was withdrawn the same day.
-2. [`oidc`](#oidc), with its [libraries](#libraries-referenced-not-forked): the first plugin to pin libraries. In `apip-plugins` `0.4.0` (2026-11-30); flow tests against a real provider remain.
+2. [`oidc`](#oidc), with its [libraries](#libraries-referenced-not-forked): the first plugin to pin libraries. In `apip-plugins` `0.4.0` (2026-11-30); flow tests against a fake OpenID provider added in [apip-plugin-oidc#3](https://github.com/veecode-gateway/apip-plugin-oidc/pull/3).
 3. [`oidc-acl`](#oidc-acl): depends on the `oidc` patch, and under PDR-0007 lives in `apip-plugin-oidc` with it. In `apip-plugins` `0.5.0` (2026-11-30).
 4. ~~The optional ones, [`kong-spec-expose`](#kong-spec-expose) and [`late-file-log`](#late-file-log)~~: skipped (2026-11-30). Their sections below stay as the record of what including them would take.
 

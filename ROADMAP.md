@@ -108,8 +108,7 @@ Requested 2026-12-01. The bundle redistributes third-party code in a public imag
 - [x] Decide how the notices reach the image. Decided 2026-12-01: apip-parent keeps one unified `NOTICE` for the whole APIP image (Kong, its libraries and the plugin set), and docker-kong ships it. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) stays here as the plugin input: apip-parent copies the list of the bundle version it pins each time it moves the pin. The plugin rocks stay as they are.
   - [ ] apip-parent: write the unified `NOTICE` and ship it in both images (apip-parent work, its own session).
   - **Finding (from luarocks' source, not yet checked in an image):** a rock with no `build.copy_directories` installs, as docs, only files whose names start with `readme`, `license` or `copying`, or end in `.md` (`src/luarocks/build.lua`, `install_default_docs`). Each plugin rock therefore installs `README.md`, `CHANGELOG.md` and `LICENSE`, but not `NOTICE` (nor `apip-plugin-oidc`'s `AUTHORS`). The copyright lines still reach the image in each README's License section. `lua-resty-openidc` installs its `LICENSE.txt`.
-- [ ] Record the rule in a PDR: which licenses a plugin or library may have (for example Apache-2.0, MIT, BSD), what it must ship, and that a component with no license is not included (as `kong-rhsso`).
-- [ ] Add a check to the bundle smoke test or CI that fails when a component in the set is missing from the notice file.
+- [x] Record the rule: one line in [CLAUDE.md](CLAUDE.md) (allowed licenses; a PR that changes the set updates the notices). No PDR and no CI check, decided 2026-12-01.
 
 ## Research
 

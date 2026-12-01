@@ -30,3 +30,4 @@ This repo is cloned inside apip-parent, so its CLAUDE.md is loaded too. For work
 - **Changelogs** ([PDR-0006](docs/pdr/0006-changelogs.md)): detailed in the plugin repo; one line per changed rock in this repo's `CHANGELOG.md` at bundle release.
 - **Docs** ([PDR-0008](docs/pdr/0008-plugin-documentation.md)): a plugin's README is its reference; a schema change updates it in the same PR, and the README spec must pass.
 - **Libraries** are not forked; pin published rocks with `==` in plugin rockspecs.
+- **Licenses**: a plugin or library joins the set only with a license file that allows redistribution (Apache-2.0, MIT, BSD); a component with none stays out. A PR that changes the set updates [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

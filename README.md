@@ -6,16 +6,14 @@ This repo holds everything about plugins: which ones APIP ships, the exact versi
 
 ## Plugins in the set
 
-`apip-plugins` `1.0.0`. Each plugin's README, at the tag of the rock version in the set, is its reference ([PDR-0008](docs/pdr/0008-plugin-documentation.md)); how-to guides belong to the APIP product documentation. Candidates and plans are in [ROADMAP.md](ROADMAP.md).
+`apip-plugins` `1.0.1`. Each plugin's README, at the tag of the rock version in the set, is its reference ([PDR-0008](docs/pdr/0008-plugin-documentation.md)); how-to guides belong to the APIP product documentation. Candidates and plans are in [ROADMAP.md](ROADMAP.md).
 
 | Kong plugin | Rock (repo) | Version | Reference |
 | --- | --- | --- | --- |
 | `apip-mtls-auth` | [`apip-plugin-mtls`](https://github.com/veecode-gateway/apip-plugin-mtls) | `1.0.0.3-1` | [README](https://github.com/veecode-gateway/apip-plugin-mtls/blob/v1.0.0.3/README.md#apip-mtls-auth), full |
 | `apip-mtls-acl` | [`apip-plugin-mtls`](https://github.com/veecode-gateway/apip-plugin-mtls) | `1.0.0.3-1` | [README](https://github.com/veecode-gateway/apip-plugin-mtls/blob/v1.0.0.3/README.md#apip-mtls-acl), full |
-| `apip-oidc` | [`apip-plugin-oidc`](https://github.com/veecode-gateway/apip-plugin-oidc) | `1.4.0.6-1` | [README](https://github.com/veecode-gateway/apip-plugin-oidc/blob/v1.4.0.6/README.md), full |
-| `apip-oidc-acl` | [`apip-plugin-oidc`](https://github.com/veecode-gateway/apip-plugin-oidc) | `1.4.0.6-1` | [README](https://github.com/veecode-gateway/apip-plugin-oidc/blob/v1.4.0.6/README.md#apip-oidc-acl), full |
-
-The `apip-oidc` README at `v1.4.0.6` still carries some of upstream's text; the rewritten reference ships with the next release.
+| `apip-oidc` | [`apip-plugin-oidc`](https://github.com/veecode-gateway/apip-plugin-oidc) | `1.4.0.7-1` | [README](https://github.com/veecode-gateway/apip-plugin-oidc/blob/v1.4.0.7/README.md), full |
+| `apip-oidc-acl` | [`apip-plugin-oidc`](https://github.com/veecode-gateway/apip-plugin-oidc) | `1.4.0.7-1` | [README](https://github.com/veecode-gateway/apip-plugin-oidc/blob/v1.4.0.7/README.md#apip-oidc-acl), full |
 
 ## The contract with apip-parent
 

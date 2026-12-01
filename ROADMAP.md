@@ -93,6 +93,23 @@ Starts only after the pilot. Each plugin follows the same path, in this order:
 
 After phase 2, `oidc` work continues in the [oidc improvement plan](#oidc-improvement-plan).
 
+### Licenses and notices
+
+Requested 2026-12-01. The bundle redistributes third-party code in a public image, so it should credit it as a regular open-source project does. Today `apip-plugin-mtls` and `apip-plugin-oidc` each have a `LICENSE` and a `NOTICE`, but this repo has no list of what the set contains and under which licenses, and nothing checks that a new plugin or library brings a license we can redistribute.
+
+- [ ] Audit every component the bundle installs: each plugin repo and its upstream, and each library it pins (today `lua-resty-openidc` and `lua-resty-jwt`). For each, record the SPDX license, the license file at the pinned tag or commit, the copyright holders, and any upstream `NOTICE` file that Apache-2.0 section 4(d) requires us to keep.
+- [ ] Check each plugin repo keeps upstream's license and notice: the original `LICENSE` unchanged, upstream's `NOTICE` text carried into ours, our changes stated as Apache-2.0 section 4(b) asks, and the rockspec `license` field matching.
+- [ ] Add a `NOTICE` (or `THIRD-PARTY-NOTICES.md`) to this repo listing each component in the current bundle, with its version, license, copyright and source link. Update it in the same PR that changes the set, as the README's plugin table is.
+- [ ] Decide how the notices reach the image. The meta-rock installs no docs on purpose ([PDR-0004](docs/pdr/0004-bundle-and-publishing.md)), so check what each plugin rock installs today. Then pick: plugin rocks ship their `LICENSE` and `NOTICE`, or the notice file goes into the image through apip-parent (an apip-parent ADR, not done from here).
+- [ ] Record the rule in a PDR: which licenses a plugin or library may have (for example Apache-2.0, MIT, BSD), what it must ship, and that a component with no license is not included (as `kong-rhsso`).
+- [ ] Add a check to the bundle smoke test or CI that fails when a component in the set is missing from the notice file.
+
+## Research
+
+Ideas being studied, not planned for the bundle.
+
+- **Circuit breaker** (2026-12-01): a plugin that fails fast while an API keeps failing. Forking `dream11/kong-circuit-breaker` was rejected because it adds too little. Findings and open questions are in [docs/research/circuit-breaker.md](docs/research/circuit-breaker.md).
+
 The per-plugin sections below use upstream's plugin names; ours are `apip-<base>` (summary table, [PDR-0002](docs/pdr/0002-naming-and-versioning.md)). The repo and rock names in the per-plugin checklists below predate PDR-0007: `mtls-acl` ships in `apip-plugin-mtls` and `oidc-acl` in `apip-plugin-oidc`, with no rock of their own.
 
 Transfer each fork from `veecode-platform` (`kong-plugin-mtls-acl`, `kong-plugin-oidc-acl`, `kong-plugin-late-file-log`) when its turn comes, renamed to `apip-plugin-<name>`; new forks (`oidc`, `kong-spec-expose`) are created with that name (`oidc` done 2026-11-30). `kong-rhsso` stays where it is (not planned).

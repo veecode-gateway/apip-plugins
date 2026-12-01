@@ -6,7 +6,7 @@ This repo holds everything about plugins: which ones APIP ships, the exact versi
 
 ## Plugins in the set
 
-`apip-plugins` `1.0.1`. Each plugin's README, at the tag of the rock version in the set, is its reference ([PDR-0008](docs/pdr/0008-plugin-documentation.md)); how-to guides belong to the APIP product documentation. Candidates and plans are in [ROADMAP.md](ROADMAP.md).
+`apip-plugins` `1.0.1`. Each plugin's README, at the tag of the rock version in the set, is its reference ([PDR-0008](docs/pdr/0008-plugin-documentation.md)); how-to guides belong to the APIP product documentation. Candidates and plans are in [ROADMAP.md](ROADMAP.md). Licenses and copyright holders of everything the set installs are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 | Kong plugin | Rock (repo) | Version | Reference |
 | --- | --- | --- | --- |

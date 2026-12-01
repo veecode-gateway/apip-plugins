@@ -194,6 +194,7 @@ Written 2026-11-30, after `apip-plugin-oidc` `1.4.0.3` (in `apip-plugins` `0.6.0
   - `referenceable = true` on `client_secret` and `session_secret`, so they can come from a Kong vault (`{vault://env/...}`).
   - No made-up default for `discovery` (today `https://.well-known/openid-configuration`).
   - An explicit callback path instead of upstream's redirect URI, which is the request path with its trailing slash toggled.
+  - `introspection_cache_ttl` (0 = off) in place of `introspection_cache_ignore`, which openidc reads as true whatever its value ([research](docs/research/oidc-caching.md), item 5).
    Plugin only; one CHANGELOG entry listing every renamed or retyped field.
 - **4. Release and bundle**, then tell apip-parent which bundle version to pin.
 

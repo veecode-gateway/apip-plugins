@@ -22,7 +22,7 @@ Source paths:
 - **Today nothing is cached** (measured). Kong declares none of openidc's four dicts, and the plugin builds a fresh options table per request (`utils.lua:47`).
   - Every bearer JWT request costs a discovery fetch and a JWKS fetch.
   - Every introspection request costs an introspection call.
-  - With 100 ms of provider latency, a bearer JWT request takes 232 ms instead of 2 ms.
+  - With 100 ms of provider latency, a bearer JWT request takes 232 ms; with the dicts declared, 12.6 ms.
 - **Declaring the dicts works through Kong's directive injection** (measured), both `nginx_http_lua_shared_dict` with chained values and `nginx_http_include`, in DB and DB-less mode. Bearer JWT then costs 1 discovery and 1 JWKS fetch per node, and about 12 ms per request with 100 ms of provider latency.
 - **The `jwt_verification` cache is unsafe on 1.8.0** (measured).
   - With it declared, a token accepted on one route is accepted on any other `apip-oidc` route, even one with another audience or another provider.
@@ -86,7 +86,7 @@ Notes:
 
 - **With the dict and caching on**, a revoked token keeps working until its `exp` unless `introspection_interval` caps the TTL (`openidc.lua:1825-1839`, code). openidc's default interval is 0, which means no cap.
 - **Only active answers are cached** (code), so a token that was already inactive at its first check is never let through by the cache.
-- **The TTL never outlasts the token's `exp`** (code). When the answer lacks the expiry claim, nothing is cached at all.
+- **The TTL never outlasts the token's `exp`** (code), as long as `introspection_expiry_claim` stays at its default `exp`; any other claim is used as a raw TTL (`openidc.lua:1829-1832`). When the answer lacks the expiry claim, nothing is cached at all.
 - **Today none of this applies to apip-oidc** (measured):
   - `introspection_cache_ignore` defaults to the string `"no"`, which is truthy, so the cache is skipped even with the dict declared;
   - 20 requests made 20 introspection calls in every variant;
@@ -132,7 +132,7 @@ Exposure today:
 - **Invalidation in DB-less and hybrid mode.**
   - The cache TTLs are forced to 0, that is no expiry (`kong/global.lua:253-256, 279-282`).
   - Both caches are purged whenever a new declarative config is loaded (`kong/db/declarative/import.lua:500-501`, `kong/runloop/handler.lua:749-750`).
-  - An explicit per-call `ttl` in `kong.cache:get(key, { ttl = ... })` still applies (code: `kong/resty/mlcache/init.lua:128-136`).
+  - An explicit per-call `ttl` in `kong.cache:get(key, { ttl = ... })` still applies (code: `check_opts` in `kong/resty/mlcache/init.lua:514`).
 - **Scope.** Nothing spans nodes except invalidation events in DB mode (code):
   - L1 is per worker;
   - L2 and the openidc dicts are per node.
@@ -308,7 +308,7 @@ The maintainer delegated the choice and asked for short TTLs.
 
 In `apip-plugin-oidc`, measurement only, no behaviour change:
 
-- `spec/apip-oidc/30-provider_requests_spec.lua`: request counts per flow and endpoint. `PROVIDER_DELAY_MS` adds provider latency; the delay run above edited its default to 100 because Pongo doesn't pass the variable into the test container.
+- `spec/apip-oidc/30-provider_requests_spec.lua`: request counts per flow and endpoint. `PROVIDER_DELAY_MS` adds provider latency; the delay run above edited its default to 100 instead of passing the variable, since Pongo's handling of extra variables was not checked.
 - `spec/apip-oidc/31-provider_keys_spec.lua`: new key, removed key, unknown `kid`, and cross-route `jwt_verification` acceptance, against two fake providers whose JWKS it rewrites.
 - `.pongo/mockoauth2.yml` gains three issuers for the counts, and `spec/fixtures/mock_provider.lua` takes a provider base.
 

@@ -10,7 +10,7 @@ Upstream heads below are the ones last reviewed (2026-11-28). "Ahead / behind" c
 | --- | --- | --- | --- | --- |
 | [`mtls-auth`](#mtls-auth) | Plugin (fork) | `apip-mtls-auth` | Included | None: in `apip-plugin-mtls` `1.0.0.3-1` |
 | [`mtls-acl`](#mtls-acl) | Plugin (fork) | `apip-mtls-acl` | Included | None: ACL bypass fixed in `apip-plugin-mtls` `1.0.0.2-1`; `1.0.0.3-1` in the set |
-| [`oidc`](#oidc) | Plugin (fork) | `apip-oidc` | Included | None: in `apip-plugin-oidc` `1.4.0.1-1`; flow tests and `session_secret` still to do |
+| [`oidc`](#oidc) | Plugin (fork) | `apip-oidc` | Included | None: in `apip-plugin-oidc` `1.4.0.4-1`; the [improvement plan](#oidc-improvement-plan) is merged for `1.4.0.5` and `1.4.0.6`, which await release |
 | [`oidc-acl`](#oidc-acl) | Plugin (fork) | `apip-oidc-acl` | Included | None: header spoofing fixed in `apip-plugin-oidc` `1.4.0.2-1` |
 | [`lua-resty-openidc`](#lua-resty-openidc) | Library (upstream) | n/a | Include with `oidc` | 1.9.x blocked by Kong's dependency pins |
 | [`lua-resty-jwt`](#lua-resty-jwt) | Library (Kong ships it) | n/a | Pin Kong's `0.2.3-0` | None: any other version fails the install guard |
@@ -180,15 +180,15 @@ OpenID Connect relying party and bearer-token validation (JWT or introspection),
 
 ### oidc improvement plan
 
-Written 2026-11-30, after `apip-plugin-oidc` `1.4.0.3` (in `apip-plugins` `0.6.0`). Items 1 and 2 shipped in `1.4.0.4` (`apip-plugins` `0.7.0`). Each item says where the change lives. A change to the kong fork or to docker-kong is apip-parent work: it needs an apip-parent ADR (and, for a core patch, an entry in its UPSTREAM-SYNC conflict table, [ADR-0005](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0005-plugins-first-extension-policy.md)), and is proposed there, not done from here.
+Written 2026-11-30, after `apip-plugin-oidc` `1.4.0.3` (in `apip-plugins` `0.6.0`). Items 1 and 2 shipped in `1.4.0.4` (`apip-plugins` `0.7.0`). On 2026-12-01 the plugin-only parts of items 3 and 5 to 9 were merged: `1.4.0.5` (hardening) and `1.4.0.6` (breaking schema, caching, consumers, session storage). Neither is tagged yet; item 4 remains. Each item says where the change lives. A change to the kong fork or to docker-kong is apip-parent work: it needs an apip-parent ADR (and, for a core patch, an entry in its UPSTREAM-SYNC conflict table, [ADR-0005](https://github.com/veecode-gateway/apip-parent/blob/main/docs/adr/0005-plugins-first-extension-policy.md)), and is proposed there, not done from here.
 
-**Why now:** no APIP release ships `apip-oidc` yet; docker-kong still pins `apip-plugins` `0.3.0-1`. Until apip-parent moves that pin, a breaking change to the plugin's configuration costs nobody a migration. Items 1 to 4 should land before the pin moves, and apip-parent should pin the bundle that has them (`0.7.0` has items 1 and 2).
+**Why now:** no APIP release ships `apip-oidc` yet; docker-kong still pins `apip-plugins` `0.3.0-1`. Until apip-parent moves that pin, a breaking change to the plugin's configuration costs nobody a migration. Items 1 to 4 should land before the pin moves, and apip-parent should pin the bundle that has them: `1.0.0`, the first with `1.4.0.6` (a major bundle version, since the plugin's configuration changes incompatibly, [PDR-0002](docs/pdr/0002-naming-and-versioning.md)).
 
 #### Before apip-parent ships the plugin
 
 - **1. Clear identity headers the client sent.** Done in `1.4.0.4` ([apip-plugin-oidc#4](https://github.com/veecode-gateway/apip-plugin-oidc/pull/4)), following RFC 9700 section 4.13; `Authorization` is kept. `apip-oidc` never clears `X-Userinfo`, `X-Access-Token` or `X-ID-Token` from the incoming request: on a path in `filters`, with `skip_already_auth_requests`, or with a `disable_*_header` option, the upstream receives whatever the client put there. Clear them at the start of `access` on every request the plugin sees, as `injectHeaders` already does for `header_names`. Security; plugin only; add a provider spec per case.
 - **2. A safe default for `session_secret`.** Done in `1.4.0.4` ([apip-plugin-oidc#4](https://github.com/veecode-gateway/apip-plugin-oidc/pull/4)): a random default as in Kong's `session` plugin; verified with 4 workers in postgres and DB-less mode. Several DB-less nodes serving the same logins still need an explicit secret. Without it, each nginx worker uses its own random key (measured: [apip-plugin-oidc#3](https://github.com/veecode-gateway/apip-plugin-oidc/pull/3)), so the authorization code flow breaks with more than one worker, and Kong's default is one worker per CPU. Follow Kong's own `session` plugin: a random secret generated when the plugin is configured and stored with it. Plugin only; check it in DB-less mode, where defaults are applied when the declarative config is loaded.
-- **3. Modernize the schema in one breaking release.**
+- **3. Modernize the schema in one breaking release.** Done in `1.4.0.6` ([apip-plugin-oidc#7](https://github.com/veecode-gateway/apip-plugin-oidc/pull/7)), with `response_type` removed rather than enumerated (openidc 1.8.0 always uses `code`), and `redirect_uri` required whenever the plugin can start a login.
   - Booleans for the 13 `"yes"`/`"no"` string flags.
   - `one_of` for the enumerated strings (`unauth_action`, `token_endpoint_auth_method`, `introspection_endpoint_auth_method`, `response_type`).
   - `referenceable = true` on `client_secret` and `session_secret`, so they can come from a Kong vault (`{vault://env/...}`).
@@ -196,7 +196,7 @@ Written 2026-11-30, after `apip-plugin-oidc` `1.4.0.3` (in `apip-plugins` `0.6.0
   - An explicit callback path instead of upstream's redirect URI, which is the request path with its trailing slash toggled.
   - `introspection_cache_ttl` (0 = off) in place of `introspection_cache_ignore`, which openidc reads as true whatever its value ([research](docs/research/oidc-caching.md), item 5).
    Plugin only; one CHANGELOG entry listing every renamed or retyped field.
-- **4. Release and bundle**, then tell apip-parent which bundle version to pin.
+- **4. Release and bundle**, then tell apip-parent which bundle version to pin. Pending: tags `v1.4.0.5` and `v1.4.0.6` in apip-plugin-oidc, then `apip-plugins` `1.0.0`.
 
 #### Performance
 
@@ -208,18 +208,19 @@ Written 2026-11-30, after `apip-plugin-oidc` `1.4.0.3` (in `apip-plugins` `0.6.0
     - Ship the hardening first: pass `jwt_verification_cache_ignore = true`. On 1.8.0 that cache lets a token through routes with another audience or provider (measured).
     - Then cache discovery (3600 s) and JWKS keys by `kid` (3600 s), with unknown-`kid` refetches limited to one per 30 s.
     - Introspection caching stays opt-in (`introspection_cache_ttl`, 60 s suggested), and its fix joins item 3.
+  - **Done:** the hardening in `1.4.0.5` ([apip-plugin-oidc#6](https://github.com/veecode-gateway/apip-plugin-oidc/pull/6)); the caches in `1.4.0.6` ([#7](https://github.com/veecode-gateway/apip-plugin-oidc/pull/7)). Measured with 4 workers, 20 requests: bearer JWT 1 discovery and 1 JWKS fetch (was 20 and 20), cached introspection 1 call, and no JWKS fetch for unknown key ids within the interval, even while the fetch fails. While the provider is unreachable, kong.cache keeps serving expired entries 30 s at a time (`db_resurrect_ttl`).
 
 #### lua-resty-openidc 1.9.x
 
 - **6. Get the 1.9.x security fixes** (unsupported ID-token audience types, the shared JWT-verification cache with extra claim validators, DPoP nonces, stricter introspection `active` handling). `lua-resty-openidc` 1.9.4 needs `lua-resty-openssl >= 1.8.0`, `lua-resty-session == 4.3.0-1` and `lua-resty-jwt >= 0.4.0`. Kong 3.10 ships openssl 1.5.1, session 4.0.5 and jwt 0.2.3, and upstream Kong `master` still pins the same versions (checked 2026-11-30). The jwt bump is the hard one: `lua-resty-gcp` 0.0.13 pins `lua-resty-jwt == 0.2.3`, and newer `lua-resty-gcp` releases switch to `kong-lua-resty-jwt` 0.3.0, which installs the same `resty.jwt` module and is still older than 0.4.0.
-  - **Now (plugin only):** review each 1.9.x fix against the flows `apip-oidc` uses, and mitigate in the plugin where one applies (for example, the plugin already builds its own claim spec for bearer JWTs).
+  - **Now (plugin only):** review each 1.9.x fix against the flows `apip-oidc` uses, and mitigate in the plugin where one applies (for example, the plugin already builds its own claim spec for bearer JWTs). **Done** in `1.4.0.5` ([apip-plugin-oidc#6](https://github.com/veecode-gateway/apip-plugin-oidc/pull/6)): the `jwt_verification` cache is never used, introspection answers need a boolean `active = true`, and ID tokens whose `aud` is neither a string nor a list get 401. DPoP does not exist in 1.8.0; the logout and revocation-store fixes concern 1.9.x's session handling.
   - **Later (kong fork, apip-parent ADR):** bump `lua-resty-openssl` and `lua-resty-session` in `kong-latest.rockspec`, and move to `lua-resty-jwt` 0.4.0 with `lua-resty-gcp`'s pin relaxed. The diff is a few rockspec lines, so tracking upstream stays easy: they only conflict when upstream touches the same pins, and once upstream bumps past them, our change is dropped. It needs Kong's own test suite for the users of those libraries (`session` plugin, ACME, AWS and GCP vaults), and the plugin then pins `lua-resty-openidc` 1.9.x.
 
 #### Features
 
-- **7. Map the token to a Kong consumer** (by `sub` or a configured claim), so per-consumer plugins such as rate limiting work on OIDC users. Document that Kong's bundled `acl` plugin already works with the groups `apip-oidc` puts in `kong.ctx.shared.authenticated_groups`. Plugin only.
-- **8. Session storage options** (`lua-resty-session`'s shared memory or Redis storage) for providers whose tokens make the cookie too large. Plugin only.
-- **9. Provider specs for logout and token refresh** (`end_session_endpoint`, `refresh_token`), which mock-oauth2-server supports. Plugin only.
+- **7. Map the token to a Kong consumer** (by `sub` or a configured claim), so per-consumer plugins such as rate limiting work on OIDC users. Document that Kong's bundled `acl` plugin already works with the groups `apip-oidc` puts in `kong.ctx.shared.authenticated_groups`. Plugin only. **Done** in `1.4.0.6` ([apip-plugin-oidc#8](https://github.com/veecode-gateway/apip-plugin-oidc/pull/8)): `consumer_claim`, `consumer_by`, `consumer_optional`.
+- **8. Session storage options** (`lua-resty-session`'s shared memory or Redis storage) for providers whose tokens make the cookie too large. Plugin only. **Done** in `1.4.0.6` ([apip-plugin-oidc#9](https://github.com/veecode-gateway/apip-plugin-oidc/pull/9)): `session_storage` `cookie`, `shm` or `redis`.
+- **9. Provider specs for logout and token refresh** (`end_session_endpoint`, `refresh_token`), which mock-oauth2-server supports. Plugin only. **Done** with item 8: logout revokes server-side sessions, and an expired access token is renewed. The plugin's default `redirect_after_logout_uri` (`/`) means logout never reaches the provider's `end_session_endpoint` unless an operator clears it; left as upstream behaves.
 
 ### oidc-acl
 
@@ -357,7 +358,7 @@ The OIDC library behind the `oidc` plugin.
 **Follow-up:**
 
 - [ ] Ask for an APIP release plan item to bump Kong's `lua-resty-openssl` and `lua-resty-session` pins, then move to 1.9.x.
-- [ ] Until then, review each 1.9.x fix for exposure through the `oidc` plugin's flows.
+- [x] Until then, review each 1.9.x fix for exposure through the `oidc` plugin's flows: mitigated in `apip-plugin-oidc` `1.4.0.5` (ROADMAP item 6, "Now").
 
 ### lua-resty-jwt
 
